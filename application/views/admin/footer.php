@@ -20,6 +20,62 @@
 <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
 
 <script>
+  function applyDarkModeUI(isDark) {
+    var htmlEl = document.documentElement;
+    var bodyEl = document.body;
+    var navEl  = document.getElementById("mainNavbar");
+    var iconEl = document.getElementById("darkModeIcon");
+    var textEl = document.getElementById("darkModeText");
+    var btnEl  = document.getElementById("darkModeToggle");
+
+    if (isDark) {
+      htmlEl.classList.add("dark-mode");
+      if (bodyEl) bodyEl.classList.add("dark-mode");
+      if (navEl) {
+        navEl.classList.remove("navbar-white", "navbar-light");
+        navEl.classList.add("navbar-dark");
+      }
+      if (iconEl) {
+        iconEl.classList.remove("fa-moon");
+        iconEl.classList.add("fa-sun", "text-warning");
+      }
+      if (textEl) textEl.textContent = "Mode Terang";
+      if (btnEl) btnEl.setAttribute("title", "Mode Terang");
+    } else {
+      htmlEl.classList.remove("dark-mode");
+      if (bodyEl) bodyEl.classList.remove("dark-mode");
+      if (navEl) {
+        navEl.classList.remove("navbar-dark");
+        navEl.classList.add("navbar-white", "navbar-light");
+      }
+      if (iconEl) {
+        iconEl.classList.remove("fa-sun", "text-warning");
+        iconEl.classList.add("fa-moon");
+      }
+      if (textEl) textEl.textContent = "Mode Gelap";
+      if (btnEl) btnEl.setAttribute("title", "Mode Gelap");
+    }
+  }
+
+  (function initDarkMode() {
+    var isDark = false;
+    try {
+      isDark = localStorage.getItem("darkMode") === "1";
+    } catch (e) {}
+    applyDarkModeUI(isDark);
+
+    var toggleBtn = document.getElementById("darkModeToggle");
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", function(e) {
+        e.preventDefault();
+        var nextDark = !document.documentElement.classList.contains("dark-mode");
+        try {
+          localStorage.setItem("darkMode", nextDark ? "1" : "0");
+        } catch (err) {}
+        applyDarkModeUI(nextDark);
+      });
+    }
+  })();
 
 	$body = $("body");
   $(document).on({

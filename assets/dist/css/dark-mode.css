@@ -1,0 +1,292 @@
+/* Dark Mode for AdminLTE 3.0.5 + Bootstrap 4 + Plugins */
+html.dark-mode,
+html.dark-mode body {
+  background-color: #12161f;
+  color: #e4e6eb;
+}
+
+html.dark-mode .wrapper,
+html.dark-mode .content-wrapper,
+html.dark-mode .main-footer {
+  background-color: #12161f !important;
+  color: #e4e6eb;
+  border-color: #2c3444;
+}
+
+html.dark-mode .main-header.navbar {
+  background-color: #1b212d !important;
+  border-bottom: 1px solid #2c3444;
+}
+
+html.dark-mode .main-header .navbar-nav .nav-link {
+  color: #cfd6e1 !important;
+}
+
+html.dark-mode .main-header .navbar-nav .nav-link:hover {
+  color: #ffffff !important;
+}
+
+html.dark-mode .main-sidebar {
+  background-color: #161b24 !important;
+}
+
+html.dark-mode .content-header .text-dark,
+html.dark-mode .text-dark {
+  color: #f1f3f5 !important;
+}
+
+html.dark-mode .breadcrumb-item,
+html.dark-mode .breadcrumb-item.active,
+html.dark-mode .breadcrumb-item + .breadcrumb-item::before {
+  color: #9aa5b8;
+}
+
+html.dark-mode .card,
+html.dark-mode .info-box {
+  background-color: #1b212d;
+  border-color: #2c3444;
+  color: #e4e6eb;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+html.dark-mode .card-header,
+html.dark-mode .card-footer {
+  background-color: #1f2634;
+  border-color: #2c3444;
+  color: #e4e6eb;
+}
+
+html.dark-mode .bg-white,
+html.dark-mode .bg-light {
+  background-color: #1b212d !important;
+  color: #e4e6eb !important;
+}
+
+html.dark-mode hr {
+  border-top-color: #2c3444;
+}
+
+/* Tables & DataTables */
+html.dark-mode .table {
+  color: #e4e6eb;
+}
+
+html.dark-mode .table td,
+html.dark-mode .table th,
+html.dark-mode .table-bordered,
+html.dark-mode .table-bordered td,
+html.dark-mode .table-bordered th {
+  border-color: #2c3444 !important;
+}
+
+html.dark-mode .table thead th {
+  background-color: #222938;
+  color: #f1f3f5;
+}
+
+html.dark-mode .table-striped tbody tr:nth-of-type(odd),
+html.dark-mode table.dataTable.stripe tbody tr.odd,
+html.dark-mode table.dataTable.display tbody tr.odd {
+  background-color: rgba(255, 255, 255, 0.02);
+}
+
+html.dark-mode .table-hover tbody tr:hover,
+html.dark-mode table.dataTable.hover tbody tr:hover,
+html.dark-mode table.dataTable.display tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+}
+
+html.dark-mode .dataTables_wrapper .dataTables_length,
+html.dark-mode .dataTables_wrapper .dataTables_filter,
+html.dark-mode .dataTables_wrapper .dataTables_info,
+html.dark-mode .dataTables_wrapper .dataTables_processing,
+html.dark-mode .dataTables_wrapper .dataTables_paginate {
+  color: #cfd6e1 !important;
+}
+
+html.dark-mode .page-link {
+  background-color: #222938;
+  border-color: #343e52;
+  color: #cfd6e1;
+}
+
+html.dark-mode .page-link:hover {
+  background-color: #2d364a;
+  border-color: #414d66;
+  color: #ffffff;
+}
+
+html.dark-mode .page-item.disabled .page-link {
+  background-color: #1b212d;
+  border-color: #2c3444;
+  color: #6c778c;
+}
+
+html.dark-mode .page-item.active .page-link {
+  background-color: #17a2b8;
+  border-color: #17a2b8;
+  color: #ffffff;
+}
+
+/* Forms & Inputs */
+html.dark-mode .form-control,
+html.dark-mode .custom-select,
+html.dark-mode .custom-file-label {
+  background-color: #232a38;
+  border-color: #364054;
+  color: #e4e6eb;
+}
+
+html.dark-mode .form-control:focus,
+html.dark-mode .custom-select:focus {
+  background-color: #272f40;
+  border-color: #17a2b8;
+  color: #ffffff;
+}
+
+html.dark-mode .form-control:disabled,
+html.dark-mode .form-control[readonly] {
+  background-color: #1a202c;
+  color: #9aa5b8;
+}
+
+html.dark-mode .form-control::placeholder {
+  color: #8492a6;
+}
+
+html.dark-mode .input-group-text,
+html.dark-mode .custom-file-label::after {
+  background-color: #2b3344;
+  border-color: #364054;
+  color: #cfd6e1;
+}
+
+/* Select2 */
+html.dark-mode .select2-container--default .select2-selection--single,
+html.dark-mode .select2-container--default .select2-selection--multiple,
+html.dark-mode .select2-container--bootstrap4 .select2-selection {
+  background-color: #232a38 !important;
+  border-color: #364054 !important;
+  color: #e4e6eb !important;
+}
+
+html.dark-mode .select2-container--default .select2-selection--single .select2-selection__rendered {
+  color: #e4e6eb !important;
+}
+
+html.dark-mode .select2-container--default .select2-selection--single .select2-selection__placeholder {
+  color: #8492a6 !important;
+}
+
+html.dark-mode .select2-container--default .select2-selection--multiple .select2-selection__choice {
+  background-color: #2f394d;
+  border-color: #414e68;
+  color: #e4e6eb;
+}
+
+html.dark-mode .select2-dropdown {
+  background-color: #232a38;
+  border-color: #364054;
+  color: #e4e6eb;
+}
+
+html.dark-mode .select2-container--default .select2-search--dropdown .select2-search__field {
+  background-color: #1b212d;
+  border-color: #364054;
+  color: #e4e6eb;
+}
+
+html.dark-mode .select2-container--default .select2-results__option[aria-selected="true"] {
+  background-color: #2c3547;
+  color: #ffffff;
+}
+
+html.dark-mode .select2-container--default .select2-results__option--highlighted[aria-selected] {
+  background-color: #17a2b8;
+  color: #ffffff;
+}
+
+/* Modals, Dropdowns & Tabs */
+html.dark-mode .modal-content {
+  background-color: #1b212d;
+  border-color: #2c3444;
+  color: #e4e6eb;
+}
+
+html.dark-mode .modal-header,
+html.dark-mode .modal-footer {
+  border-color: #2c3444;
+}
+
+html.dark-mode .close {
+  color: #e4e6eb;
+  text-shadow: none;
+}
+
+html.dark-mode .dropdown-menu {
+  background-color: #1b212d;
+  border-color: #2c3444;
+  color: #e4e6eb;
+}
+
+html.dark-mode .dropdown-item {
+  color: #e4e6eb;
+}
+
+html.dark-mode .dropdown-item:hover,
+html.dark-mode .dropdown-item:focus {
+  background-color: #252d3d;
+  color: #ffffff;
+}
+
+html.dark-mode .nav-tabs {
+  border-bottom-color: #2c3444;
+}
+
+html.dark-mode .nav-tabs .nav-link.active {
+  background-color: #1b212d;
+  border-color: #2c3444 #2c3444 #1b212d;
+  color: #ffffff;
+}
+
+html.dark-mode .nav-tabs .nav-link:hover {
+  border-color: #2c3444;
+}
+
+/* SweetAlert2 & jQuery UI */
+html.dark-mode .swal2-popup {
+  background-color: #1b212d !important;
+  color: #e4e6eb !important;
+}
+
+html.dark-mode .swal2-title,
+html.dark-mode .swal2-content,
+html.dark-mode .swal2-html-container {
+  color: #e4e6eb !important;
+}
+
+html.dark-mode .ui-widget-content {
+  background: #232a38;
+  border-color: #364054;
+  color: #e4e6eb;
+}
+
+html.dark-mode .ui-menu .ui-menu-item-wrapper.ui-state-active {
+  background: #17a2b8;
+  border-color: #17a2b8;
+  color: #ffffff;
+}
+
+/* Loading overlay */
+html.dark-mode .modal2 {
+  background-color: rgba(18, 22, 31, 0.8);
+}
+
+/* Dark mode toggle button */
+#darkModeToggle {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

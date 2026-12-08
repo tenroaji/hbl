@@ -65,4 +65,15 @@
   </style>
   <!-- Google Font: Source Sans Pro -->
   <link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700" rel="stylesheet">
+  <!-- Dark Mode style -->
+  <link rel="stylesheet" href="<?= base_url("assets/") ?>dist/css/dark-mode.css">
+  <script>
+    (function() {
+      try {
+        if (localStorage.getItem('darkMode') === '1') {
+          document.documentElement.classList.add('dark-mode');
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
