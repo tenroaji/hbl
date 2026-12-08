@@ -46,25 +46,14 @@
         $dtoken = $this->generate->data_token();
         $this->role = $dtoken->id_role;
         $this->id_user = $dtoken->id;
-        
+        $current_uri = trim($this->uri->uri_string(), '/');
+        $cur_menu    = isset($menu) ? trim($menu) : '';
+        $cur_submenu = isset($submenu) ? trim($submenu) : '';
+
           $data = $this->db->query("select a.* from menu a inner join otori b on a.id=b.id_menu and b.status=1 and b.id_role=$this->role where a.parent_id is null or a.parent_id=''");
           foreach($data->result() as $key){
-            $link  = base_url($key->link);
-            if($menu == $key->nama_menu){
-              $active   = "active";
-              $display  = "block";
-              if(!empty($key->icon_2)){
-                $menu_open = "menu-open";
-              }
-              else{
-                $menu_open = "";
-              }
-            }
-            else{
-              $active   = "";
-              $display  = "none";
-              $menu_open = "";
-            }
+            $link     = base_url($key->link);
+            $key_link = trim((string)$key->link, '/');
 
             if(!empty($key->icon_2)){
               $icon_2 = "<i class='$key->icon_2'></i> ";
@@ -72,26 +61,53 @@
             else{
               $icon_2 = "";
             }
-            $sub_menu     = $this->db->query("select a.* from menu a inner join otori b on a.id=b.id_menu and b.status=1 and b.id_role=$this->role where a.parent_id='$key->id'");
-            $jml_sub_menu = $sub_menu->num_rows();
+
+            $sub_menu       = $this->db->query("select a.* from menu a inner join otori b on a.id=b.id_menu and b.status=1 and b.id_role=$this->role where a.parent_id='$key->id'");
+            $jml_sub_menu   = $sub_menu->num_rows();
+            $has_active_sub = false;
+            $sub_menux      = "";
+
             if($jml_sub_menu>0){
-              $sub_menux = "<ul class='nav nav-treeview' style='display:$display;'>";
+              $sub_items = "";
               foreach($sub_menu->result() as $a){
                 $link2  = base_url($a->link);
-                $sub_menux.="
+                $a_link = trim((string)$a->link, '/');
+                $is_sub_active = ($cur_submenu !== '' && strcasecmp($cur_submenu, trim($a->nama_menu)) === 0)
+                              || ($a_link !== '' && $a_link !== '#' && strcasecmp($current_uri, $a_link) === 0);
+                if($is_sub_active){
+                  $has_active_sub = true;
+                }
+                $sub_active = $is_sub_active ? "active" : "";
+                $sub_items .= "
                   <li class='$a->li_1'>
-                    <a href='$link2' class='nav-link $active'>
+                    <a href='$link2' class='nav-link $sub_active'>
                       <i class='$a->icon_1'></i> 
                       <p>$a->nama_menu</p>
                     </a>
                   </li>
                 ";
               }
-              $sub_menux .="</ul>";
+            }
+
+            $is_parent_active = $has_active_sub
+                             || ($cur_menu !== '' && strcasecmp($cur_menu, trim($key->nama_menu)) === 0)
+                             || ($key_link !== '' && $key_link !== '#' && strcasecmp($current_uri, $key_link) === 0);
+
+            if($is_parent_active){
+              $active    = "active";
+              $display   = "block";
+              $menu_open = (!empty($key->icon_2) || $jml_sub_menu > 0) ? "menu-open" : "";
             }
             else{
-              $sub_menux="";
+              $active    = "";
+              $display   = "none";
+              $menu_open = "";
             }
+
+            if($jml_sub_menu>0){
+              $sub_menux = "<ul class='nav nav-treeview' style='display:$display;'>" . $sub_items . "</ul>";
+            }
+
             echo"
               <li class='$key->li_1 $menu_open'>
                 <a href='$link' class='nav-link $active'>
