@@ -22,18 +22,18 @@
     <link rel="stylesheet" href="<?= base_url('assets/') ?>plugins/owlc/owl.carousel.min.css">
 
     <style>
-        
         @media (max-width: 576px) {
-          .gambar {
-            display: none;
-          }
+            .gambar {
+                display: none;
+            }
         }
-        
+
         @media (max-width: 992px) {
-          .gambar {
-            display: none;
-          }
+            .gambar {
+                display: none;
+            }
         }
+
         .bg-prime {
             background-color: #006cb7;
         }
@@ -68,13 +68,13 @@
             background-color: #fff;
         }
 
-        .card-x p{
+        .card-x p {
             line-height: normal;
             color: #353535;
 
         }
 
-        .card-x .img-testimoni{
+        .card-x .img-testimoni {
             margin-top: -50px;
             margin-bottom: 10px;
             border: 4px solid #fff;
@@ -88,7 +88,8 @@
             letter-spacing: 0.8px;
             color: #2a2a2a;
         }
-        .title-data:after{
+
+        .title-data:after {
             content: "";
             height: 3px;
             width: 100px;
@@ -98,7 +99,7 @@
             left: 8px;
         }
 
-        .bku.title-data:after{
+        .bku.title-data:after {
             background-color: #fdc300;
         }
 
@@ -107,7 +108,8 @@
             position: relative;
             height: 100%;
             padding-left: 15px;
-            padding-top: 20px;padding-bottom: 10px;
+            padding-top: 20px;
+            padding-bottom: 10px;
             padding-right: 15px;
             border: 1px solid #006cb755;
         }
@@ -145,13 +147,13 @@
             background-color: #fdc300;
         }
 
-        .atas-kanan{
+        .atas-kanan {
             position: absolute;
             top: 0;
             right: 0;
         }
 
-        .bg-dark{
+        .bg-dark {
             background-color: #2d3741;
         }
 
@@ -179,20 +181,20 @@
             z-index: -1;
         }
 
-        .c-prime{
+        .c-prime {
             color: #006cb7 !important;
         }
 
-        .box-data{
+        .box-data {
             padding-left: 50px;
             position: relative;
             color: #ffffffdd;
-            margin-bottom:20px;
+            margin-bottom: 20px;
         }
 
-        .box-data .img{
+        .box-data .img {
             border: 2px solid #ffffff99;
-            padding:7px;
+            padding: 7px;
             width: 40px;
             height: 40px;
             position: absolute;
@@ -200,7 +202,7 @@
             top: 0;
         }
 
-        .bg-prime-2{
+        .bg-prime-2 {
             background-color: #005d9d;
         }
 
@@ -238,7 +240,8 @@
                     <h4 class="pt-3 pl-3 mb-0 ft">Harapan Baru Line</h4>
                 </div>
             </a>
-            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent"
+                aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
@@ -292,11 +295,17 @@
             <div class="row justify-content-center">
                 <div class="col-lg-4">
                     <h4 class="ft hp"> PT Harapan baru line</h4>
-                    <img src="<?= base_url("assets/images/kapalduta1.jpeg") ?>" style="border-radius:8px;box-shadow: 0 5px 10px -4px rgba(0,0,0,.3);" width="100%;">
+                    <img src="<?= base_url("assets/images/kapalduta1.jpeg") ?>"
+                        style="border-radius:8px;box-shadow: 0 5px 10px -4px rgba(0,0,0,.3);" width="100%;">
                 </div>
                 <div class="col-lg-7 pt-2 center-data">
                     <h4 class="ft laptop"> PT Harapan baru line</h4>
-                    <p style="line-height: normal;font-size:14px;text-align:justify;">Berkomitmen untuk merubah sistem yang ada dengan menawarkan sebuah perusahaan jasa logistic dengan konsep berbeda dengan kesiapan tenaga analisis tehnis yang ramah berpengalaman dibidangnya. Dengan pola management yang terbuka, memungkinkan untuk menganalisa estimasi biaya, estimasi pengiriman, pemilihan sarana yang di inginkan, memberi beberapa opsi rute serta tehnis pengiriman Cargo agar tetap terjaga sampai ketujuan.
+                    <p style="line-height: normal;font-size:14px;text-align:justify;">Berkomitmen untuk merubah sistem
+                        yang ada dengan menawarkan sebuah perusahaan jasa logistic dengan konsep berbeda dengan kesiapan
+                        tenaga analisis tehnis yang ramah berpengalaman dibidangnya. Dengan pola management yang
+                        terbuka, memungkinkan untuk menganalisa estimasi biaya, estimasi pengiriman, pemilihan sarana
+                        yang di inginkan, memberi beberapa opsi rute serta tehnis pengiriman Cargo agar tetap terjaga
+                        sampai ketujuan.
                 </div>
             </div>
         </div>
@@ -314,11 +323,14 @@
                             <div class="offers-content">
                                 <div class="row">
                                     <div class="col-md-3 gambar">
-                                        <img src="https://harapanbaruline.id/assets/images/icon-motor.png" width='100px' height='auto' alt="icons">
+                                        <img src="https://harapanbaruline.id/assets/images/icon-motor.png" width='100px'
+                                            height='auto' alt="icons">
                                     </div>
                                     <div class="col-md-9">
                                         <h3>Sepeda motor</h3>
-                                        <p>Truck motor(From warehouse Factory to   ware  house destination), Break bulk didalam kapal ro-ro, Full container (Dalam pengiriman sepeda motor ke masing-masing daerah kami menggunakan SOP masing-masing ATPM)</p>
+                                        <p>Truck motor(From warehouse Factory to ware house destination), Break bulk
+                                            didalam kapal ro-ro, Full container (Dalam pengiriman sepeda motor ke
+                                            masing-masing daerah kami menggunakan SOP masing-masing ATPM)</p>
                                     </div>
                                 </div>
                             </div>
@@ -327,11 +339,13 @@
                             <div class="offers-content">
                                 <div class="row">
                                     <div class="col-md-3 gambar">
-                                        <img src="https://harapanbaruline.id/assets/images/icon_mobil.png" width='100px' height='auto' alt="icons">
+                                        <img src="https://harapanbaruline.id/assets/images/icon_mobil.png" width='100px'
+                                            height='auto' alt="icons">
                                     </div>
                                     <div class="col-md-9">
                                         <h3>Mobil</h3>
-                                        <p>Kapal roro (Dalam pengiriman kendaraan roda empat atau lebih kami memakai SOP masing-masing ATPM)</p>
+                                        <p>Kapal roro (Dalam pengiriman kendaraan roda empat atau lebih kami memakai SOP
+                                            masing-masing ATPM)</p>
                                     </div>
                                 </div>
                             </div>
@@ -340,11 +354,13 @@
                             <div class="offers-content">
                                 <div class="row">
                                     <div class="col-md-3 gambar">
-                                        <img src="https://harapanbaruline.id/assets/images/icon-cargo.png" width='100px' height='auto' alt="icons">
+                                        <img src="https://harapanbaruline.id/assets/images/icon-cargo.png" width='100px'
+                                            height='auto' alt="icons">
                                     </div>
                                     <div class="col-md-9">
                                         <h3>Cargo</h3>
-                                        <p>Kapal roro(Kami menerima pengiriman cargo baik jumlah besar maupun kecil sesuai dengan standar packing yang baik dan berkualitas)</p>
+                                        <p>Kapal roro(Kami menerima pengiriman cargo baik jumlah besar maupun kecil
+                                            sesuai dengan standar packing yang baik dan berkualitas)</p>
                                     </div>
                                 </div>
                             </div>
@@ -353,7 +369,8 @@
                             <div class="offers-content">
                                 <div class="row">
                                     <div class="col-md-3 gambar">
-                                        <img src="https://harapanbaruline.id/assets/images/icon-alat-berat.jpg" width='100px' height='auto' alt="icons">
+                                        <img src="https://harapanbaruline.id/assets/images/icon-alat-berat.jpg"
+                                            width='100px' height='auto' alt="icons">
                                     </div>
                                     <div class="col-md-9">
                                         <h3>Alat berat</h3>
@@ -364,9 +381,9 @@
                         </div>
                     </div>
                 </div>
-                
+
             </div>
-            
+
         </div>
     </section>
     <section class="pt-4 pb-5 bg-dark">
@@ -393,48 +410,62 @@
         </div>
     </section>
     <section class="pt-4 pb-4 pt-lg-5 pb-lg-5" style="position: relative;background-color:#f5f5f5;" id="testimoni">
-    <img src="<?= base_url("assets/images/d3.png") ?>" width="65%" class="atas-kanan">
-    <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-lg-11">
-                <h3 class="ft title-data">Testimoni</h3>
+        <img src="<?= base_url("assets/images/d3.png") ?>" width="65%" class="atas-kanan">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-lg-11">
+                    <h3 class="ft title-data">Testimoni</h3>
+                </div>
             </div>
-        </div>
-        <div class="row justify-content-center mt-3">
-            <div class="col-lg-11">
-                <div class="owl-carousel owl-theme testimoni-owl">
-                    <div class="item">
-                        <div class="card-x">
-                            <div class="img-testimoni" style="background-image: url(<?= base_url("assets/images/Testimoni_1.jpg") ?>);"></div>
-                            <p>Pengiriman kendaraan tidak pernah ada kendala sejak 3 tahun berkerjasama dengan Harapan Baru Line. Terima kasih</p>
-                            <p class="c-prime">Fadli Hanafi</p>
+            <div class="row justify-content-center mt-3">
+                <div class="col-lg-11">
+                    <div class="owl-carousel owl-theme testimoni-owl">
+                        <div class="item">
+                            <div class="card-x">
+                                <div class="img-testimoni"
+                                    style="background-image: url(<?= base_url("assets/images/Testimoni_1.jpg") ?>);">
+                                </div>
+                                <p>Pengiriman kendaraan tidak pernah ada kendala sejak 3 tahun berkerjasama dengan
+                                    Harapan Baru Line. Terima kasih</p>
+                                <p class="c-prime">Fadli Hanafi</p>
+                            </div>
                         </div>
-                    </div>
-                    <div class="item">
-                        <div class="card-x">
-                            <div class="img-testimoni" style="background-image: url(<?= base_url("assets/images/Testimoni_2.jpg") ?>);"></div>
-                            <p>Penjualan kendaraan ke daerah Sulawesi semakin lancar sejak pengirimannya ditangani oleh Harapan Baru Line. Cepat dan harga terjangkau</p>
-                            <p class="c-prime">Iqbal Maulana</p>
+                        <div class="item">
+                            <div class="card-x">
+                                <div class="img-testimoni"
+                                    style="background-image: url(<?= base_url("assets/images/Testimoni_2.jpg") ?>);">
+                                </div>
+                                <p>Penjualan kendaraan ke daerah Sulawesi semakin lancar sejak pengirimannya ditangani
+                                    oleh Harapan Baru Line. Cepat dan harga terjangkau</p>
+                                <p class="c-prime">Iqbal Maulana</p>
+                            </div>
                         </div>
-                    </div>
-                    <div class="item">
-                        <div class="card-x">
-                            <div class="img-testimoni" style="background-image: url(<?= base_url("assets/images/Testimoni_3.jpg") ?>);"></div>
-                            <p>Sebelumnya pengiriman alat berat ke luar pulau jawa sering mengalami keterlambatan, namun setelah bekerjasama dengan Harapan Baru Line pengiriman menjadi lebih tepat waktu</p>
-                            <p class="c-prime">Hao Tien</p>
+                        <div class="item">
+                            <div class="card-x">
+                                <div class="img-testimoni"
+                                    style="background-image: url(<?= base_url("assets/images/Testimoni_3.jpg") ?>);">
+                                </div>
+                                <p>Sebelumnya pengiriman alat berat ke luar pulau jawa sering mengalami keterlambatan,
+                                    namun setelah bekerjasama dengan Harapan Baru Line pengiriman menjadi lebih tepat
+                                    waktu</p>
+                                <p class="c-prime">Hao Tien</p>
+                            </div>
                         </div>
-                    </div>
-                    <div class="item">
-                        <div class="card-x">
-                            <div class="img-testimoni" style="background-image: url(<?= base_url("assets/images/Testimoni_4.jpg") ?>);"></div>
-                            <p>Sejauh ini, kendaraan dan cargo yang dikirim selalu aman dan tepat waktu, itu juga sangat terlihat dari perusahaan ini karena memiliki aplikasi pendataan unit pengiriman yang tervalidasi dengan baik yang berbasis pada sistem informasi.</p>
-                            <p class="c-prime">Iwa Muhammad</p>
+                        <div class="item">
+                            <div class="card-x">
+                                <div class="img-testimoni"
+                                    style="background-image: url(<?= base_url("assets/images/Testimoni_4.jpg") ?>);">
+                                </div>
+                                <p>Sejauh ini, kendaraan dan cargo yang dikirim selalu aman dan tepat waktu, itu juga
+                                    sangat terlihat dari perusahaan ini karena memiliki aplikasi pendataan unit
+                                    pengiriman yang tervalidasi dengan baik yang berbasis pada sistem informasi.</p>
+                                <p class="c-prime">Iwa Muhammad</p>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
     </section>
 
     <section id="hub-kami">
@@ -444,7 +475,7 @@
                     <div class="row pt-4 pb-4 justify-content-center">
                         <div class="col-lg-10">
                             <h3 class="ft mb-4" style="color: #fff;">Hubungi Kami</h3>
-                            
+
                             <div class="row">
                                 <div class="col-md-12">
                                     <div class="box-data">
@@ -453,25 +484,21 @@
                                         <h5>(021) 22497461</h5>
                                     </div>
                                 </div>
-                                <div class="col-md-12">
-                                    <div class="box-data">
-                                        <i class="fa fa-phone img" style="font-size: 23px;"></i>
-                                        <p class="mb-0">SELULER</p>
-                                        <h5>081286070552</h5>
-                                    </div>
-                                </div>
+
                                 <div class="col-md-12">
                                     <div class="box-data">
                                         <i class="fa fa-phone img" style="font-size: 23px;"></i>
                                         <p class="mb-0">WhatsApp (JAKARTA & BALIKPAPAN)</p>
-                                        <h5><a href="https://api.whatsapp.com/send?phone=628111551981" style='color:white'> 08111551981</h5></a>
+                                        <h5><a href="https://api.whatsapp.com/send?phone=628111551981"
+                                                style='color:white'> 08111551981 (Bp. ADE)</h5></a>
                                     </div>
                                 </div>
                                 <div class="col-md-12">
                                     <div class="box-data">
                                         <i class="fa fa-phone img" style="font-size: 23px;"></i>
                                         <p class="mb-0">WhatsApp (MAKASSAR)</p>
-                                        <h5><a href="https://api.whatsapp.com/send?phone=6281289070809" style='color:white'> 081289070809</h5></a>
+                                        <h5><a href="https://api.whatsapp.com/send?phone=6281288116610"
+                                                style='color:white'> 081288116610 (Bp. ASHARY T)</h5></a>
                                     </div>
                                 </div>
                                 <div class="col-12">
@@ -487,7 +514,7 @@
                                     <div class="box-data">
                                         <i class="fa fa-map img" style="font-size: 21px;"></i>
                                         <p class="mb-0">HEAD OFFICE</p>
-                                        <p>Jl. Jend. Sudirman, Menara Bosowa Lantai 17 Unit A, Makassar, Sulawesi Selatan</p>
+                                        <p>Ruko Enggano Megah, Blok 7S,7T Jl. Enggano Raya Tg Priok - Jakarta Utara</p>
                                     </div>
                                 </div>
                             </div>
@@ -495,12 +522,15 @@
                     </div>
                 </div>
                 <div class="col-md-6">
-                <div class="row pt-4 pb-4 justify-content-center">
-                    <div class="col-lg-10">
-                        <h3 class="ft mb-4">Lokasi</h3>
-                        <iframe onload="iFrameHeight(this)" id="blockrandom-115" name="" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3966.6779854544325!2d106.89328121399113!3d-6.173849195530251!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e69f520aed63795%3A0xd18f4ce7a8259dbb!2sKirana%20Boutique%20Office!5e0!3m2!1sid!2sid!4v1575688395254!5m2!1sid!2sid" width="100%" height="150" scrolling="auto" frameborder="1" title="Googlemap" class="wrapper">No iframes</iframe>
+                    <div class="row pt-4 pb-4 justify-content-center">
+                        <div class="col-lg-10">
+                            <h3 class="ft mb-4">Lokasi</h3>
+                            <iframe onload="iFrameHeight(this)" id="blockrandom-115" name=""
+                                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3966.6779854544325!2d106.89328121399113!3d-6.173849195530251!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e69f520aed63795%3A0xd18f4ce7a8259dbb!2sKirana%20Boutique%20Office!5e0!3m2!1sid!2sid!4v1575688395254!5m2!1sid!2sid"
+                                width="100%" height="150" scrolling="auto" frameborder="1" title="Googlemap"
+                                class="wrapper">No iframes</iframe>
+                        </div>
                     </div>
-                </div>
                 </div>
             </div>
         </div>
@@ -539,20 +569,20 @@
             loop: true,
             margin: 10,
             nav: true,
-            responsive:{
-                0:{
-                    items:1
+            responsive: {
+                0: {
+                    items: 1
                 },
-                600:{
-                    items:3
+                600: {
+                    items: 3
                 },
             }
         });
 
-        $(".page-scroll").on("click",function(e){
+        $(".page-scroll").on("click", function (e) {
             var tujuan = $(this).attr("href");
             $("html").animate({
-                scrollTop : $(tujuan).offset().top - 80
+                scrollTop: $(tujuan).offset().top - 80
             });
             $("#navbarSupportedContent").removeClass("show");
         });
