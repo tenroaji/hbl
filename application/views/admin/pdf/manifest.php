@@ -1,0 +1,33 @@
+<h4 style="text-align: center;"><?= $title ?></h4>
+<hr>
+<table width="100%" border="1" cellpadding="5" cellspacing="0" style="font-size:14px;">
+	<tr>
+		<th>No</th>
+		<th>No.STPK</th>
+		<th>Pengirim</th>
+		<th>Penerima</th>
+		<th>Unit</th>
+		<th>Jenis</th>
+		<th>Warna</th>
+		<th>No.Mesin</th>
+		<th>No.Rangka</th>
+		<th>Merk/Type</th>
+		<th>No.Polisi</th>
+	</tr>
+	<?php $i =1; ?>
+	<?php foreach ($data as $d) { ?>
+		<tr>
+			<td><?= $i++ ?></td>
+			<td><?= $d->nomor ?></td>
+			<td><?= $d->nama_pengirim ?></td>
+			<td><?= $d->nama_penerima ?></td>
+			<td>1</td>
+			<td><?= $d->kategori_kendaraan ?></td>
+			<td><?= $d->warna ?></td>
+			<td><?= $d->no_mesin ?></td>
+			<td><?= $d->no_rangka ?></td>
+			<td><?= $d->merk_type ?></td>
+			<td><?= $d->no_polisi ?></td>
+		</tr>
+	<?php } ?>
+</table>
