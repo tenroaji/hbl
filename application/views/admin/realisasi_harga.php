@@ -85,7 +85,7 @@
                         </div>
                         <div class="form-group col-lg-4">
                           <b>Kategori</b>
-                          <select name="kategori" id="kategori" class="form-control select2" required="">
+                          <select name="kategori" id="kategori" class="form-control select2">
                             <option value=""></option>
                           </select>
                         </div>
@@ -172,7 +172,8 @@
     placeholder: "Klik Dan Pilih Voyage"
   });
   $("#kategori").select2({
-    placeholder: "Klik Dan Pilih kategori"
+    placeholder: "Klik Dan Pilih kategori",
+    allowClear: true
   });
   
   $("#id_dari").select2({

@@ -85,18 +85,22 @@ class Realisasi_harga extends CI_Controller {
 //     		");
 // 		}
 
+		$where_kategori = !empty($id_kategori) ? "and a.id_kategori = " . (int)$id_kategori : "";
+		$id_kat_kendaraan = !empty($id_kategori) ? (int)$id_kategori : 0;
+
 		$this->db->trans_start();
 		   $this->db->query("
-    			UPDATE stpk a 
-    			SET a.realisasi = '$harga'   
-    			WHERE a.id_kapal = $id_kapal AND a.id_voyage = $voyage 
-    			and a.id_kategori = $id_kategori and a.id_ekspedisi = $id_ekspedisi AND a.muatan = $muatan
+    			UPDATE stpk a
+    			INNER JOIN kat_kendaraan b ON a.id_kategori = b.id
+    			SET a.realisasi = '$harga'
+    			WHERE a.id_kapal = $id_kapal AND a.id_voyage = $voyage
+    			and b.id_kategori = $id_filter $where_kategori and a.id_ekspedisi = $id_ekspedisi AND a.muatan = $muatan
     			$where_dari $where_tujuan
     		");
 
 		$this->db->query("
 			insert into histori_realisasi (id_kapal,id_voyage,id_kategori,id_kat_kendaraan,id_ekspedisi,id_dari,id_tujuan,muatan,keterangan,realisasi,created_by,created_date) values
-			( $id_kapal, $voyage, $id_filter, $id_kategori,$id_ekspedisi,$id_dari,$id_tujuan,$muatan,'$keterangan',$harga,$this->id_user,'$created_date')
+			( $id_kapal, $voyage, $id_filter, $id_kat_kendaraan,$id_ekspedisi,$id_dari,$id_tujuan,$muatan,'$keterangan',$harga,$this->id_user,'$created_date')
 		");
 		$this->db->trans_complete();
 		$response = $this->db->trans_status();
@@ -159,11 +163,11 @@ class Realisasi_harga extends CI_Controller {
 		$query = $this->db->select("a.*,g.nama as nama_dari,h.nama as nama_tujuan,
 		    f.nama_ekspedisi,date_format(a.created_date,'%d-%m-%Y %H:%i:%s') as created_date2,
 		    b.nama as nama_kapal,c.no as nama_voyage,e.nama_kategori,
-		    if(a.muatan=0,d.nama,concat(d.nama,' (Bermuatan)')) as merk")->from("histori_realisasi a")
+		    if(a.muatan=0,ifnull(d.nama,'Semua'),concat(ifnull(d.nama,'Semua'),' (Bermuatan)')) as merk")->from("histori_realisasi a")
 		  ->join("kapal b","a.id_kapal = b.id","left")
 		  ->join("voyage c","a.id_voyage = c.id","left")
 		  ->join("kat_kendaraan d","a.id_kat_kendaraan = d.id","left")
-		  ->join("kategori e", "d.id_kategori = e.id","left")
+		  ->join("kategori e", "COALESCE(d.id_kategori, a.id_kategori) = e.id","left")
 		  ->join("ekspedisi f", "a.id_ekspedisi = f.id","left")
 		  ->join("wilayah g", "a.id_dari = g.id","left")
 		  ->join("wilayah h", "a.id_tujuan = h.id","left");
