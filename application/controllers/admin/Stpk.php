@@ -82,6 +82,11 @@ class Stpk extends CI_Controller {
 	    $update_date 	= date("Y-m-d H:i:s");
 		$last_update    = $update_date;
 		$last_user      = $this->id_user;
+		$target_row     = $this->db->where('id', (int)$id)->get('stpk')->row();
+		if ($target_row && !$this->response->is_stpk_allowed_for_role($this->role, $target_row->dari)){
+			$this->response->send(false, "Anda tidak memiliki akses untuk data ini");
+			return;
+		}
 		$before         = $this->Stpk_history_model->get_rows_by_id($id);
 	    $this->db->query("update stpk set status = 10, last_user = $last_user, last_update = '$update_date' where id = $id");
 	    $this->Stpk_history_model->log_diff_rows($before, ['status' => 10], 'DELETE', 'admin/stpk/delete_stpk', $this->id_user);
@@ -168,6 +173,11 @@ class Stpk extends CI_Controller {
 		}
 		
 		$nomor_stpk = $data["nomor"];
+		$existing_stpk = $this->db->where("nomor", $nomor_stpk)->get("stpk")->row();
+		if ($existing_stpk && !$this->response->is_stpk_allowed_for_role($this->role, $existing_stpk->dari)){
+			$this->response->send(false, "Anda tidak memiliki akses untuk data ini");
+			return;
+		}
 		$before = $this->Stpk_history_model->get_rows_by_nomor($nomor_stpk);
 		$this->db->where("nomor",$nomor_stpk);
 		unset($data["nomor"]);
@@ -196,7 +206,12 @@ class Stpk extends CI_Controller {
 		    select * from det_stpk where nomor_stpk='$nomor'
 		");
 		if ($data->num_rows() > 0){
-			$kirim["data"] = $data->row();
+			$row_data = $data->row();
+			if (!$this->response->is_stpk_allowed_for_role($this->role, $row_data->dari)){
+				echo '<div class="alert alert-danger mb-0">Anda tidak memiliki akses untuk melihat data ini.</div>';
+				return;
+			}
+			$kirim["data"] = $row_data;
 			$kirim['role'] = $this->role;
 			$kirim['detail'] = $detail;
 			$this->load->view('admin/html/detail_stpk', $kirim, FALSE);
@@ -212,7 +227,12 @@ class Stpk extends CI_Controller {
 			WHERE a.id = '$id'
 		");
 		if ($data->num_rows() > 0){
-			$kirim["data"] = $data->row();
+			$row_data = $data->row();
+			if (!$this->response->is_stpk_allowed_for_role($this->role, $row_data->dari)){
+				show_error("Anda tidak memiliki akses untuk data ini.", 403, "Akses Ditolak");
+				return;
+			}
+			$kirim["data"] = $row_data;
 			$kirim["title"] = $this->appinfo->appname;
 			$kirim["user"] = $this->db_model->get_user($this->id_user)->result()[0];
 			$this->load->view('admin/html/invoice_stpk', $kirim, FALSE);
@@ -232,7 +252,12 @@ class Stpk extends CI_Controller {
 			WHERE a.id = '$id'
 		");
 		if ($data->num_rows() > 0){
-			$kirim["data"] = $data->row();;
+			$row_data = $data->row();
+			if (!$this->response->is_stpk_allowed_for_role($this->role, $row_data->dari)){
+				show_error("Anda tidak memiliki akses untuk data ini.", 403, "Akses Ditolak");
+				return;
+			}
+			$kirim["data"] = $row_data;
 			$html = $this->load->view('admin/html/data_stpk', $kirim, TRUE);
 			$mpdf = new \Mpdf\Mpdf();	
 			$mpdf->WriteHTML($html);
@@ -250,7 +275,12 @@ class Stpk extends CI_Controller {
 			WHERE a.id = '$id'
 		");
 		if ($data->num_rows() > 0){
-			$kirim["data"] = $data->row();
+			$row_data = $data->row();
+			if (!$this->response->is_stpk_allowed_for_role($this->role, $row_data->dari)){
+				show_error("Anda tidak memiliki akses untuk data ini.", 403, "Akses Ditolak");
+				return;
+			}
+			$kirim["data"] = $row_data;
 			header("Content-type: application/vnd-ms-excel");
 			header("Content-Disposition: attachment; filename=Stpk.xls");
 			$this->load->view('admin/html/data_stpk', $kirim, FALSE);
@@ -260,6 +290,11 @@ class Stpk extends CI_Controller {
 	public function diterima(){
 		$id = $this->input->post("id");
 		date_default_timezone_set('Asia/Makassar');
+		$target_row = $this->db->where('id', (int)$id)->get('stpk')->row();
+		if ($target_row && !$this->response->is_stpk_allowed_for_role($this->role, $target_row->dari)){
+			echo json_encode(["status"=>false,"message"=>"Anda tidak memiliki akses untuk data ini"]);
+			return;
+		}
 		$before = $this->Stpk_history_model->get_rows_by_id($id);
 		$upd = ["status"=>4,"tgl_tiba"=>date("Y-m-d"),"last_user"=>$this->id_user,"last_update"=>date("Y-m-d H:i:s")];
 		$this->db->where("id",$id);
@@ -318,13 +353,15 @@ class Stpk extends CI_Controller {
 		}
 
 
+	      $this->response->apply_scope_qb($this->role, 'a');
+
 	      $column_order = array(null,"a.created_at","a.nama_jenis","a.nomor","d.nama","e.nama","f.nama","a.status",null);
 	      $column_search = array('b.nama','a.nama_jenis','a.lansir','a.nomor','a.penanggung_jawab','a.no_rangka','a.no_mesin','a.no_polisi','f.nama','a.status'); //set column field database for datatable searchable 
 	      $order = array('a.id' => 'desc'); // default order
 
 	      $list = $this->DataTable->get_datatables($query, $column_order, $column_search, $order);
 	      $data = array();
-	        $no = $_POST['start'];
+	        $no = isset($_POST['start']) ? (int)$_POST['start'] : 0;
 	        foreach ($list['result'] as $rowi) {
 
 	        	$sts = "";
@@ -407,9 +444,17 @@ class Stpk extends CI_Controller {
 	            $data[] = $row;
 	        }
 
+	      if ($search_value === '' && !$has_get_filter){
+	        $records_total = $list['count_filtered'];
+	      } else {
+	        $this->db->from('stpk a');
+	        $this->response->apply_scope_qb($this->role, 'a');
+	        $records_total = $this->db->count_all_results();
+	      }
+
 	      $output = array(
 	        "draw" => isset($_POST['draw']) ? $_POST['draw'] : 0,
-	        "recordsTotal" => ($search_value === '' && !$has_get_filter) ? $list['count_filtered'] : $this->db->count_all('stpk'),
+	        "recordsTotal" => $records_total,
 	        "recordsFiltered" => $list['count_filtered'],
 	        "data" => $data
 	      );

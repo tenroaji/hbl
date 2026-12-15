@@ -122,6 +122,7 @@
                       <div class="col-lg-12">
                         <h5 id='v'>Info Voyage <?= $voyage?> (Terbaru) </h5>
                       </div>
+                      <?php if (!isset($data_scope) || $data_scope !== 'bongkaran') { ?>
                       <div class="col-lg-12">
                         <center><h5>MUATAN KE TUJUAN </h5></center>
                       </div>
@@ -162,10 +163,11 @@
                         </div>
                       </div>
                     <?php } ?>
+                      <?php } ?>
                     
-                    
+                    <?php if (!isset($data_scope) || $data_scope !== 'muatan') { ?>
                      <div class="col-lg-12">
-                        <center><h5>MUATAN BALIK</h5></center>
+                        <center><h5><?= (isset($data_scope) && $data_scope === 'bongkaran') ? 'MUATAN BALIK / BONGKARAN' : 'MUATAN BALIK' ?></h5></center>
                       </div>
                     <div class="col-lg-4 col-sm-6">
                         <div class="small-box bg-danger">
@@ -203,6 +205,7 @@
                           </div>
                         </div>
                       </div>
+                    <?php } ?>
                     <?php } ?>
                       
                     </div>

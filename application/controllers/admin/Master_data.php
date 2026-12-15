@@ -90,6 +90,7 @@ class Master_data extends CI_Controller {
 		$data["updated"] 	= $query->row("updated");
 		$data["deleted"] 	= $query->row("deleted");
 		$data["roles"]      = $this->db->order_by("id", "asc")->get("role");
+		$data["scope_ready"] = $this->db->field_exists("data_scope", "role");
 		$data["breadcrumb"] = ["Admin",$data["menu"],$data["submenu"]];
 		$this->load->view('admin/master/otoritas_menu', $data, FALSE);
 	}
@@ -254,7 +255,8 @@ class Master_data extends CI_Controller {
 			}
 		}
 
-		echo json_encode(["status" => true, "data" => $rows]);
+		$role_scope = $this->response->get_role_scope($id_role);
+		echo json_encode(["status" => true, "data" => $rows, "data_scope" => $role_scope]);
 	}
 
 	public function simpan_otoritas_matrix(){
@@ -262,6 +264,7 @@ class Master_data extends CI_Controller {
 		$id_role = (int)$this->input->post('id_role');
 		$permissions_raw = $this->input->post('permissions');
 		$permissions = is_string($permissions_raw) ? json_decode($permissions_raw, true) : $permissions_raw;
+		$data_scope = trim((string)$this->input->post('data_scope'));
 
 		if ($id_role <= 0 || !is_array($permissions)){
 			echo json_encode(["status" => false, "msg" => "Data role atau permission tidak valid"]);
@@ -280,6 +283,9 @@ class Master_data extends CI_Controller {
 		}
 
 		$this->db->trans_start();
+		if ($this->db->field_exists('data_scope', 'role') && in_array($data_scope, ['all', 'muatan', 'bongkaran'], true)){
+			$this->db->where("id", $id_role)->update("role", ["data_scope" => $data_scope]);
+		}
 		foreach ($permissions as $item){
 			$id_menu = isset($item['id_menu']) ? (int)$item['id_menu'] : 0;
 			if (empty($valid_menus[$id_menu])){
@@ -325,8 +331,17 @@ class Master_data extends CI_Controller {
 			return;
 		}
 
+		$data_scope = trim((string)$this->input->post("data_scope"));
+		if (!in_array($data_scope, ['all', 'muatan', 'bongkaran'], true)){
+			$data_scope = 'all';
+		}
+
 		$this->db->trans_start();
-		$this->db->insert("role", ["name" => $name]);
+		$role_insert = ["name" => $name];
+		if ($this->db->field_exists('data_scope', 'role')){
+			$role_insert["data_scope"] = $data_scope;
+		}
+		$this->db->insert("role", $role_insert);
 		$new_role_id = $this->db->insert_id();
 
 		$menus = $this->db->select("id")->get("menu")->result();

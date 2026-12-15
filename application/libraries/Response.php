@@ -3,6 +3,9 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 class Response {
 	protected $ci;
+	private $scope_col_exists = null;
+	private $role_scope_cache = [];
+	private $jakarta_ids_cache = null;
 
 	public function __construct()
 	{
@@ -100,6 +103,78 @@ class Response {
 			}
 			show_error("Anda tidak memiliki hak akses untuk mengakses halaman ini.", 403, "Akses Ditolak");
 		}
+	}
+
+	function get_role_scope($id_role){
+		$id_role = (int)$id_role;
+		if (isset($this->role_scope_cache[$id_role])){
+			return $this->role_scope_cache[$id_role];
+		}
+		if ($this->scope_col_exists === null){
+			$col_q = $this->ci->db->query("SHOW COLUMNS FROM `role` LIKE 'data_scope'");
+			$this->scope_col_exists = ($col_q && $col_q->num_rows() > 0);
+		}
+		if (!$this->scope_col_exists){
+			$this->role_scope_cache[$id_role] = 'all';
+			return 'all';
+		}
+		$q = $this->ci->db->query("SELECT data_scope FROM `role` WHERE id = ?", [$id_role]);
+		$row = $q ? $q->row() : null;
+		$scope = $row ? (string)$row->data_scope : 'all';
+		$valid = in_array($scope, ['all', 'muatan', 'bongkaran'], true) ? $scope : 'all';
+		$this->role_scope_cache[$id_role] = $valid;
+		return $valid;
+	}
+
+	function get_jakarta_wilayah_ids(){
+		if ($this->jakarta_ids_cache === null){
+			$ids = [8, 9];
+			$q = $this->ci->db->query("SELECT id FROM `wilayah` WHERE nama LIKE '%JAKARTA%'");
+			if ($q){
+				foreach ($q->result() as $r){
+					$id = (int)$r->id;
+					if (!in_array($id, $ids, true)){
+						$ids[] = $id;
+					}
+				}
+			}
+			$this->jakarta_ids_cache = $ids;
+		}
+		return $this->jakarta_ids_cache;
+	}
+
+	function scope_where_sql($id_role, $alias = 'a'){
+		$scope = $this->get_role_scope($id_role);
+		if ($scope === 'all'){
+			return '';
+		}
+		$ids = implode(',', array_map('intval', $this->get_jakarta_wilayah_ids()));
+		if ($scope === 'muatan'){
+			return " AND {$alias}.dari IN ($ids)";
+		}
+		return " AND {$alias}.dari NOT IN ($ids)";
+	}
+
+	function apply_scope_qb($id_role, $alias = 'a'){
+		$scope = $this->get_role_scope($id_role);
+		if ($scope === 'all'){
+			return;
+		}
+		$ids = $this->get_jakarta_wilayah_ids();
+		if ($scope === 'muatan'){
+			$this->ci->db->where_in("{$alias}.dari", $ids);
+		} else {
+			$this->ci->db->where_not_in("{$alias}.dari", $ids);
+		}
+	}
+
+	function is_stpk_allowed_for_role($id_role, $dari){
+		$scope = $this->get_role_scope($id_role);
+		if ($scope === 'all'){
+			return true;
+		}
+		$is_jakarta = in_array((int)$dari, $this->get_jakarta_wilayah_ids(), true);
+		return ($scope === 'muatan') ? $is_jakarta : !$is_jakarta;
 	}
 	
 

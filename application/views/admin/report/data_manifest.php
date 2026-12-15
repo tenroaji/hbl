@@ -113,8 +113,12 @@
                         <div class="form-group dari col-lg-6">
                           <b>Pilih Asal Pengiriman</b>
                           <select class="form-control select2"  name="id_dari"  id="id_dari">
-                            <option value="0">Semua Tujuan</option>
-                            <?php foreach($this->db->query("SELECT a.dari as id,b.nama  FROM stpk a inner join wilayah b on a.dari=b.id GROUP BY a.dari")->result() as $k){ ?>
+                            <option value="0">Semua Asal</option>
+                            <?php foreach($this->db->query("SELECT a.dari as id,b.nama  FROM stpk a inner join wilayah b on a.dari=b.id GROUP BY a.dari")->result() as $k){
+                              $is_jkt = in_array((int)$k->id, isset($jakarta_ids) ? $jakarta_ids : [8, 9], true);
+                              if (isset($data_scope) && $data_scope === 'bongkaran' && $is_jkt) continue;
+                              if (isset($data_scope) && $data_scope === 'muatan' && !$is_jkt) continue;
+                            ?>
                             <option value="<?= $k->id ?>"><?= $k->nama ?></option>
                           <?php } ?>
                           </select>

@@ -54,8 +54,9 @@ class Report extends CI_Controller {
 
     
     public function get_kategori_by_id_kapal($id_voyage){
+        $scope_sql = $this->response->scope_where_sql($this->role, 'a');
         $list_kategori = $this->db->query("SELECT c.id,c.nama_kategori FROM stpk a left join kat_kendaraan b on a.id_kategori = b.id
-                                            inner join kategori c on b.id_kategori =c.id WHERE a.id_voyage = '$id_voyage' group by c.id ORDER BY c.id DESC ");
+                                            inner join kategori c on b.id_kategori =c.id WHERE a.id_voyage = '$id_voyage' $scope_sql group by c.id ORDER BY c.id DESC ");
 		$html = '<option value="0">Semua Kategori</option>';
 		foreach ($list_kategori->result() as $d) {
 			
@@ -69,8 +70,9 @@ class Report extends CI_Controller {
     public function get_kategori_by_id_kapal2(){
 		$tgl_awal = $this->input->get('tgl_awal');
 		$tgl_akhir = $this->input->get('tgl_akhir');
+		$scope_sql = $this->response->scope_where_sql($this->role, 'a');
         $list_kategori = $this->db->query("SELECT c.id,c.nama_kategori FROM stpk a left join kat_kendaraan b on a.id_kategori = b.id
-                                            left join kategori c on b.id_kategori =c.id WHERE a.created_at between '$tgl_awal' and  '$tgl_akhir' group by c.id ORDER BY c.id DESC ");
+                                            left join kategori c on b.id_kategori =c.id WHERE a.created_at between '$tgl_awal' and  '$tgl_akhir' $scope_sql group by c.id ORDER BY c.id DESC ");
 		$html = '<option value="0">Semua Kategori</option>';
 		foreach ($list_kategori->result() as $d) {
 			
@@ -110,13 +112,16 @@ class Report extends CI_Controller {
 		$data["kapal"] = $this->db->get("kapal");
 		$data["voyage"] = $this->db->get("voyage");   
 		$data["id_role"] = $this->role;
+		$data["data_scope"] = $this->response->get_role_scope($this->role);
+		$data["jakarta_ids"] = $this->response->get_jakarta_wilayah_ids();
 		$this->load->view('admin/report/data_manifest', $data, FALSE);
 	}
 	
 	public function load_voyage()
 	{
 	    $id_kapal   = $this->input->post("id_kapal");
-	    $id_voyage  = $this->db->query("select a.id_voyage,concat(no,'-',year(tanggal)) as nama_voyage from stpk a inner join voyage b on a.id_voyage=b.id where a.id_kapal='$id_kapal' group by a.id_voyage order by tanggal desc")->result();
+	    $scope_sql  = $this->response->scope_where_sql($this->role, 'a');
+	    $id_voyage  = $this->db->query("select a.id_voyage,concat(no,'-',year(tanggal)) as nama_voyage from stpk a inner join voyage b on a.id_voyage=b.id where a.id_kapal='$id_kapal' $scope_sql group by a.id_voyage order by tanggal desc")->result();
 	    echo json_encode($id_voyage);
 	}
 
@@ -515,7 +520,16 @@ class Report extends CI_Controller {
         }
         else{
             $where_dari = "and a.dari = $id_dari";
-            $nm_dari    = $this->db->get_where("wilayah",["id"=>'id_dari'])->row("nama");
+            $nm_dari    = $this->db->get_where("wilayah",["id"=>$id_dari])->row("nama");
+        }
+
+        $data_scope = $this->response->get_role_scope($this->role);
+        $scope_sql  = $this->response->scope_where_sql($this->role, 'a');
+        if ($scope_sql !== ''){
+            $where_dari .= $scope_sql;
+            if ($nm_dari === "ALL"){
+                $nm_dari = ($data_scope === 'bongkaran') ? "ALL (Bongkaran / Luar Jakarta)" : "ALL (Muatan / Jakarta)";
+            }
         }
         
         $where_tujuan = "";

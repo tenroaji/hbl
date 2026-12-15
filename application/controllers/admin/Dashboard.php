@@ -25,66 +25,80 @@ class Dashboard extends CI_Controller {
 
 		$tgl = date("Y-m-d");
 		$bulan = date("m");
-		
+		$data_scope = $this->response->get_role_scope($this->role);
+		$scope_sql  = $this->response->scope_where_sql($this->role, 'a');
+		$scope_s_sql = $this->response->scope_where_sql($this->role, 's');
+		$jakarta_ids_sql = implode(',', array_map('intval', $this->response->get_jakarta_wilayah_ids()));
+		$data["data_scope"] = $data_scope;
+
 		$dataTahunan = $this->db->query("SELECT SUM( CASE WHEN a.status IN('2','3','4','7') AND (a.realisasi IS NULL or a.realisasi = 0) 
 		THEN a.harga*a.unit WHEN a.status IN('2','3','4','7') AND (a.realisasi IS NOT NULL and a.realisasi > 0) 
-		THEN a.realisasi*a.unit ELSE 0 END ) as harga, sum(a.unit) as jumlah FROM stpk a LEFT JOIN voyage c ON a.id_voyage=c.id WHERE YEAR(c.tanggal2) = YEAR(CURDATE()) AND a.status in (2,3,4,7) and c.status in ('Siap','Sandar','Jalan','Selesai') ");
+		THEN a.realisasi*a.unit ELSE 0 END ) as harga, sum(a.unit) as jumlah FROM stpk a LEFT JOIN voyage c ON a.id_voyage=c.id WHERE YEAR(c.tanggal2) = YEAR(CURDATE()) AND a.status in (2,3,4,7) and c.status in ('Siap','Sandar','Jalan','Selesai') $scope_sql ");
 		$data["hargaTahunan"] =number_format($dataTahunan->row("harga"),0,'.','.');
 		$data["totalTahunan"] = $dataTahunan->row("jumlah");
 		
 		$dataBulanan = $this->db->query("SELECT SUM( CASE WHEN a.status IN('2','3','4','7') AND (a.realisasi IS NULL or a.realisasi = 0) 
 		THEN a.harga*a.unit WHEN a.status IN('2','3','4','7') AND (a.realisasi IS NOT NULL and a.realisasi > 0) 
-		THEN a.realisasi*a.unit ELSE 0 END ) as harga, sum(a.unit) as jumlah FROM stpk a LEFT JOIN voyage c ON a.id_voyage=c.id WHERE MONTH(c.tanggal2) = MONTH(CURDATE()) AND a.status in (2,3,4,7) and c.status in ('Siap','Sandar','Jalan','Selesai') ");
+		THEN a.realisasi*a.unit ELSE 0 END ) as harga, sum(a.unit) as jumlah FROM stpk a LEFT JOIN voyage c ON a.id_voyage=c.id WHERE MONTH(c.tanggal2) = MONTH(CURDATE()) AND a.status in (2,3,4,7) and c.status in ('Siap','Sandar','Jalan','Selesai') $scope_sql ");
 		$data["hargaBulanan"] =number_format($dataBulanan->row("harga"),0,'.','.');
 		$data["totalBulanan"] = $dataBulanan->row("jumlah");
 		
 		// !- 10 >>> kecuali motor
-		$dataVoyage = $this->db->query("
-		SELECT a.id_kapal,b.nama as nama_kapal,a.id_voyage,c.no as nama_voyage, 
-		IFNULL(SUM(IF(a.status IN('1'),unit,0)),0) AS jumlah_penumpukan, 
-		IFNULL(SUM(IF(a.status IN('2','3','4','7'),unit,0)),0) AS jumlah_manifest,
-		IFNULL(SUM( CASE WHEN a.status IN('2','3','4','7') AND (a.realisasi IS NULL) 
-		THEN a.harga*a.unit WHEN a.status IN('2','3','4','7') AND (a.realisasi IS NOT NULL) 
-		THEN a.realisasi*a.unit ELSE 0 END ),0) AS harga_realisasi 
-		FROM stpk a LEFT JOIN kapal b ON a.id_kapal=b.id 
-		LEFT JOIN voyage c ON a.id_voyage=c.id 
-		LEFT JOIN kat_kendaraan d ON a.id_kategori = d.id 
-		LEFT JOIN kategori e ON d.id_kategori = e.id 
-		where c.no= (select max(no) from voyage) and a.status in (1,2,3,4,7) and a.dari in (8,9)
-		");
+		if ($data_scope === 'bongkaran') {
+			$dataVoyage = $this->db->query("SELECT 0 AS jumlah_penumpukan, 0 AS jumlah_manifest, 0 AS harga_realisasi, '' AS nama_voyage");
+		} else {
+			$dataVoyage = $this->db->query("
+			SELECT a.id_kapal,b.nama as nama_kapal,a.id_voyage,c.no as nama_voyage, 
+			IFNULL(SUM(IF(a.status IN('1'),unit,0)),0) AS jumlah_penumpukan, 
+			IFNULL(SUM(IF(a.status IN('2','3','4','7'),unit,0)),0) AS jumlah_manifest,
+			IFNULL(SUM( CASE WHEN a.status IN('2','3','4','7') AND (a.realisasi IS NULL) 
+			THEN a.harga*a.unit WHEN a.status IN('2','3','4','7') AND (a.realisasi IS NOT NULL) 
+			THEN a.realisasi*a.unit ELSE 0 END ),0) AS harga_realisasi 
+			FROM stpk a LEFT JOIN kapal b ON a.id_kapal=b.id 
+			LEFT JOIN voyage c ON a.id_voyage=c.id 
+			LEFT JOIN kat_kendaraan d ON a.id_kategori = d.id 
+			LEFT JOIN kategori e ON d.id_kategori = e.id 
+			where c.no= (select max(no) from voyage) and a.status in (1,2,3,4,7) and a.dari in ($jakarta_ids_sql)
+			");
+		}
 		
 		// !- 10 >>>  motor
-		$dataVoyageMotor = $this->db->query("
-		SELECT a.id_kapal,b.nama as nama_kapal,a.id_voyage,c.no as nama_voyage, 
-		IFNULL(SUM(IF(a.status IN('1'),unit,0)),0) AS jumlah_penumpukan, 
-		IFNULL(SUM(IF(a.status IN('2','3','4','7'),unit,0)),0) AS jumlah_manifest,
-		IFNULL(SUM( CASE WHEN a.status IN('2','3','4','7') AND (a.realisasi IS NULL or a.realisasi = 0) 
-		THEN a.harga*a.unit WHEN a.status IN('2','3','4','7') AND (a.realisasi IS NOT NULL and a.realisasi > 0) 
-		THEN a.realisasi*a.unit ELSE 0 END ),0) AS harga_realisasi 
-		FROM stpk a LEFT JOIN kapal b ON a.id_kapal=b.id 
-		LEFT JOIN voyage c ON a.id_voyage=c.id 
-		LEFT JOIN kat_kendaraan d ON a.id_kategori = d.id 
-		LEFT JOIN kategori e ON d.id_kategori = e.id 
-		where c.no= (select max(no) from voyage) and a.status in (1,2,3,4,7)  and a.dari not in (8,9)
-		");
+		if ($data_scope === 'muatan') {
+			$dataVoyageMotor = $this->db->query("SELECT 0 AS jumlah_penumpukan, 0 AS jumlah_manifest, 0 AS harga_realisasi, '' AS nama_voyage");
+		} else {
+			$dataVoyageMotor = $this->db->query("
+			SELECT a.id_kapal,b.nama as nama_kapal,a.id_voyage,c.no as nama_voyage, 
+			IFNULL(SUM(IF(a.status IN('1'),unit,0)),0) AS jumlah_penumpukan, 
+			IFNULL(SUM(IF(a.status IN('2','3','4','7'),unit,0)),0) AS jumlah_manifest,
+			IFNULL(SUM( CASE WHEN a.status IN('2','3','4','7') AND (a.realisasi IS NULL or a.realisasi = 0) 
+			THEN a.harga*a.unit WHEN a.status IN('2','3','4','7') AND (a.realisasi IS NOT NULL and a.realisasi > 0) 
+			THEN a.realisasi*a.unit ELSE 0 END ),0) AS harga_realisasi 
+			FROM stpk a LEFT JOIN kapal b ON a.id_kapal=b.id 
+			LEFT JOIN voyage c ON a.id_voyage=c.id 
+			LEFT JOIN kat_kendaraan d ON a.id_kategori = d.id 
+			LEFT JOIN kategori e ON d.id_kategori = e.id 
+			where c.no= (select max(no) from voyage) and a.status in (1,2,3,4,7)  and a.dari not in ($jakarta_ids_sql)
+			");
+		}
 		
 		
 		$data["voyageMotor"] = $dataVoyageMotor;
 		$data["voyagePenumpukan"] = $dataVoyage->row("jumlah_penumpukan");
 		$data["voyageManifest"] = $dataVoyage->row("jumlah_manifest");
 		$data["voyageRealisasi"] = number_format($dataVoyage->row("harga_realisasi"),0,'.','.');
-		$data["voyage"] = $dataVoyage->row("nama_voyage");
+		$data["voyage"] = ($data_scope === 'bongkaran') ? $dataVoyageMotor->row("nama_voyage") : $dataVoyage->row("nama_voyage");
 		
 		$data["grafik"] = $this->db->query("select d.singkatan, d.nama_kategori as nama, sum(a.unit) as jum from stpk a
 		left join voyage b on a.id_voyage=b.id left join kat_kendaraan c on a.id_kategori = c.id left join kategori d on c.id_kategori = d.id 
-		where a.id_kapal = '2' and a.status in (1,2,3,4) and b.status in ('Siap','Sandar','Jalan') GROUP by d.nama_kategori");
+		where a.id_kapal = '2' and a.status in (1,2,3,4) and b.status in ('Siap','Sandar','Jalan') $scope_sql GROUP by d.nama_kategori");
 				
 		$data['id_role'] = $this->role;		
 		$data["d_manifest"] = $this->db->query("SELECT a.nama as kapal, ifnull(b.jum,0) as jumlah FROM kapal a
 		LEFT JOIN (
 			SELECT a.id_kapal, count(b.id) as jum FROM manifest a
 			LEFT JOIN det_manifest b ON a.id=b.id_manifest
-			WHERE b.status = 1
+			LEFT JOIN stpk s ON b.id_stpk = s.id
+			WHERE b.status = 1 $scope_s_sql
 			GROUP BY a.id_kapal
 		)b ON a.id = b.id_kapal");
 
@@ -92,33 +106,45 @@ class Dashboard extends CI_Controller {
 	}
 	
 	public function get_info_voyage(){
-	    $id_voyage = $this->input->post("id_voyage");
-    	$dataVoyage = $this->db->query("
-    		SELECT a.id_kapal,b.nama as nama_kapal,a.id_voyage,c.no as nama_voyage, 
-    		IFNULL(SUM(IF(a.status IN('1'),unit,0)),0) AS jumlah_penumpukan, 
-    		IFNULL(SUM(IF(a.status IN('2','3','4','7'),unit,0)),0) AS jumlah_manifest,
-    		IFNULL(SUM( CASE WHEN a.status IN('2','3','4','7') AND (a.realisasi IS NULL ) 
-    		THEN a.harga*a.unit WHEN a.status IN('2','3','4','7') AND (a.realisasi IS NOT NULL) 
-    		THEN a.realisasi*a.unit ELSE 0 END ),0) AS harga_realisasi 
-    		FROM stpk a LEFT JOIN kapal b ON a.id_kapal=b.id 
-    		LEFT JOIN voyage c ON a.id_voyage=c.id 
-    		LEFT JOIN kat_kendaraan d ON a.id_kategori = d.id 
-    		LEFT JOIN kategori e ON d.id_kategori = e.id 
-    		where c.id= $id_voyage and a.status in (1,2,3,4,7) and a.dari in (8,9)
-		");
-		$dataVoyageMotor = $this->db->query("
-    		SELECT a.id_kapal,b.nama as nama_kapal,a.id_voyage,c.no as nama_voyage, 
-    		IFNULL(SUM(IF(a.status IN('1'),unit,0)),0) AS jumlah_penumpukan, 
-    		IFNULL(SUM(IF(a.status IN('2','3','4','7'),unit,0)),0) AS jumlah_manifest,
-    		IFNULL(SUM( CASE WHEN a.status IN('2','3','4','7') AND (a.realisasi IS NULL) 
-    		THEN a.harga*a.unit WHEN a.status IN('2','3','4','7') AND (a.realisasi IS NOT NULL ) 
-    		THEN a.realisasi*a.unit ELSE 0 END ),0) AS harga_realisasi 
-    		FROM stpk a LEFT JOIN kapal b ON a.id_kapal=b.id 
-    		LEFT JOIN voyage c ON a.id_voyage=c.id 
-    		LEFT JOIN kat_kendaraan d ON a.id_kategori = d.id 
-    		LEFT JOIN kategori e ON d.id_kategori = e.id 
-    		where c.id = $id_voyage and a.status in (1,2,3,4,7) and a.dari not in (8,9)
-		");
+	    $id_voyage = (int)$this->input->post("id_voyage");
+	    $data_scope = $this->response->get_role_scope($this->role);
+	    $jakarta_ids_sql = implode(',', array_map('intval', $this->response->get_jakarta_wilayah_ids()));
+
+	    if ($data_scope === 'bongkaran') {
+	    	$dataVoyage = $this->db->query("SELECT 0 AS jumlah_penumpukan, 0 AS jumlah_manifest, 0 AS harga_realisasi");
+	    } else {
+	    	$dataVoyage = $this->db->query("
+	    		SELECT a.id_kapal,b.nama as nama_kapal,a.id_voyage,c.no as nama_voyage, 
+	    		IFNULL(SUM(IF(a.status IN('1'),unit,0)),0) AS jumlah_penumpukan, 
+	    		IFNULL(SUM(IF(a.status IN('2','3','4','7'),unit,0)),0) AS jumlah_manifest,
+	    		IFNULL(SUM( CASE WHEN a.status IN('2','3','4','7') AND (a.realisasi IS NULL ) 
+	    		THEN a.harga*a.unit WHEN a.status IN('2','3','4','7') AND (a.realisasi IS NOT NULL) 
+	    		THEN a.realisasi*a.unit ELSE 0 END ),0) AS harga_realisasi 
+	    		FROM stpk a LEFT JOIN kapal b ON a.id_kapal=b.id 
+	    		LEFT JOIN voyage c ON a.id_voyage=c.id 
+	    		LEFT JOIN kat_kendaraan d ON a.id_kategori = d.id 
+	    		LEFT JOIN kategori e ON d.id_kategori = e.id 
+	    		where c.id= $id_voyage and a.status in (1,2,3,4,7) and a.dari in ($jakarta_ids_sql)
+			");
+	    }
+
+	    if ($data_scope === 'muatan') {
+	    	$dataVoyageMotor = $this->db->query("SELECT 0 AS jumlah_penumpukan, 0 AS jumlah_manifest, 0 AS harga_realisasi");
+	    } else {
+			$dataVoyageMotor = $this->db->query("
+	    		SELECT a.id_kapal,b.nama as nama_kapal,a.id_voyage,c.no as nama_voyage, 
+	    		IFNULL(SUM(IF(a.status IN('1'),unit,0)),0) AS jumlah_penumpukan, 
+	    		IFNULL(SUM(IF(a.status IN('2','3','4','7'),unit,0)),0) AS jumlah_manifest,
+	    		IFNULL(SUM( CASE WHEN a.status IN('2','3','4','7') AND (a.realisasi IS NULL) 
+	    		THEN a.harga*a.unit WHEN a.status IN('2','3','4','7') AND (a.realisasi IS NOT NULL ) 
+	    		THEN a.realisasi*a.unit ELSE 0 END ),0) AS harga_realisasi 
+	    		FROM stpk a LEFT JOIN kapal b ON a.id_kapal=b.id 
+	    		LEFT JOIN voyage c ON a.id_voyage=c.id 
+	    		LEFT JOIN kat_kendaraan d ON a.id_kategori = d.id 
+	    		LEFT JOIN kategori e ON d.id_kategori = e.id 
+	    		where c.id = $id_voyage and a.status in (1,2,3,4,7) and a.dari not in ($jakarta_ids_sql)
+			");
+	    }
 		$data = array(
 		    "voyagePenumpukan"      => $dataVoyage->row("jumlah_penumpukan"),
 		    "voyageManifest"        => $dataVoyage->row("jumlah_manifest"),

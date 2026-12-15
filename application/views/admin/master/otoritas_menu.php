@@ -33,9 +33,17 @@
           </button>
         </div>
         <div class="modal-body">
-          <div class="form-group mb-0">
+          <div class="form-group">
             <label for="role_name"><b>Nama Role</b></label>
-            <input type="text" name="name" id="role_name" class="form-control" placeholder="Contoh: Supervisor" required>
+            <input type="text" name="name" id="role_name" class="form-control" placeholder="Contoh: Bongkaran" required>
+          </div>
+          <div class="form-group mb-0">
+            <label for="role_data_scope"><b>Cakupan Data</b></label>
+            <select name="data_scope" id="role_data_scope" class="form-control">
+              <option value="all">Semua Data</option>
+              <option value="muatan">Hanya Muatan (Dari Jakarta)</option>
+              <option value="bongkaran">Hanya Bongkaran (Di Luar Jakarta)</option>
+            </select>
           </div>
         </div>
         <div class="modal-footer">
@@ -59,7 +67,7 @@
             <div class="card">
               <div class="card-body">
                 <div class="row align-items-end mb-3">
-                  <div class="col-md-5 mb-2 mb-md-0">
+                  <div class="col-md-4 mb-2 mb-md-0">
                     <label for="id_role"><b>Pilih Role</b></label>
                     <select id="id_role" class="form-control">
                       <option value="">Pilih Role Yang Ingin Ditampilkan</option>
@@ -68,7 +76,15 @@
                       <?php } ?>
                     </select>
                   </div>
-                  <div class="col-md-7 text-md-right">
+                  <div class="col-md-3 mb-2 mb-md-0">
+                    <label for="data_scope"><b>Cakupan Data</b></label>
+                    <select id="data_scope" class="form-control form-control-sm" <?= ($updated == 1 && !empty($scope_ready)) ? '' : 'disabled' ?>>
+                      <option value="all">Semua Data</option>
+                      <option value="muatan">Hanya Muatan (Dari Jakarta)</option>
+                      <option value="bongkaran">Hanya Bongkaran (Di Luar Jakarta)</option>
+                    </select>
+                  </div>
+                  <div class="col-md-5 text-md-right">
                     <?php if ($created == 1) { ?>
                       <button type="button" class="btn btn-info btn-sm mb-1" id="btnTambahRole">
                         <i class="fa fa-plus"></i> Tambah Role
@@ -185,6 +201,9 @@
       data: { id_role: idRole },
       dataType: 'json',
       success: function(res) {
+        if (res.data_scope) {
+          $('#data_scope').val(res.data_scope);
+        }
         if (!res.status || !res.data.length) {
           $('#matrixBody').html('<tr><td colspan="6" class="text-center text-muted">Data menu tidak ditemukan</td></tr>');
           syncColumnHeaders();
@@ -291,6 +310,7 @@
       url: '<?= base_url("admin/master_data/simpan_otoritas_matrix") ?>',
       data: {
         id_role: idRole,
+        data_scope: $('#data_scope').val(),
         permissions: JSON.stringify(permissions)
       },
       dataType: 'json',
