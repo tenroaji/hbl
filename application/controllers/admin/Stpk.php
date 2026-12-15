@@ -13,6 +13,8 @@ class Stpk extends CI_Controller {
 		$dtoken = $this->generate->data_token();
 		$this->role = $dtoken->id_role;
 		$this->id_user = $dtoken->id;
+		$this->load->model('Stpk_history_model');
+		$this->load->model('Harga_model');
     }
     
     public function index(){
@@ -80,7 +82,9 @@ class Stpk extends CI_Controller {
 	    $update_date 	= date("Y-m-d H:i:s");
 		$last_update    = $update_date;
 		$last_user      = $this->id_user;
+		$before         = $this->Stpk_history_model->get_rows_by_id($id);
 	    $this->db->query("update stpk set status = 10, last_user = $last_user, last_update = '$update_date' where id = $id");
+	    $this->Stpk_history_model->log_diff_rows($before, ['status' => 10], 'DELETE', 'admin/stpk/delete_stpk', $this->id_user);
 	    $this->response->send(true,"Stpk Berhasil Di Hapus");
 	}
 
@@ -128,11 +132,14 @@ class Stpk extends CI_Controller {
 		$data = $_POST;
 		unset($data["token"]);
 		$data["last_user"] = $this->id_user;
-		if ($data['muatan'] == 0){
-		    $data["harga"] = $this->db->query("SELECT * FROM kat_kendaraan WHERE id = '".$data["id_kategori"]."' ")->row("harga") ;
-		}else {
-		    $data["harga"] = $this->db->query("SELECT * FROM kat_kendaraan WHERE id = '".$data["id_kategori"]."' ")->row("harga_muatan") ;
-		}
+		$data["harga"] = $this->Harga_model->resolve_harga(
+			$data["id_kategori"],
+			isset($data["id_ekspedisi"]) ? $data["id_ekspedisi"] : 0,
+			isset($data["dari"]) ? $data["dari"] : 0,
+			isset($data["tujuan"]) ? $data["tujuan"] : 0,
+			$data["muatan"],
+			false
+		);
 		$id_kategori= $_POST['id_kategori'];
 		$data['kategori_kendaraan'] = $this->db->query("select nama from kat_kendaraan where id=$id_kategori")->row('nama');
 		date_default_timezone_set('Asia/Makassar');
@@ -160,9 +167,12 @@ class Stpk extends CI_Controller {
 			move_uploaded_file($_FILES["pic_foto"]["tmp_name"], $path.$nameGbrPic);
 		}
 		
-		$this->db->where("nomor",$data["nomor"]);
+		$nomor_stpk = $data["nomor"];
+		$before = $this->Stpk_history_model->get_rows_by_nomor($nomor_stpk);
+		$this->db->where("nomor",$nomor_stpk);
 		unset($data["nomor"]);
         $this->db->update("stpk",$data);
+		$this->Stpk_history_model->log_diff_rows($before, $data, 'UPDATE', 'admin/stpk/edit_stpk2', $this->id_user);
 
        
 
@@ -249,8 +259,12 @@ class Stpk extends CI_Controller {
 
 	public function diterima(){
 		$id = $this->input->post("id");
+		date_default_timezone_set('Asia/Makassar');
+		$before = $this->Stpk_history_model->get_rows_by_id($id);
+		$upd = ["status"=>4,"tgl_tiba"=>date("Y-m-d"),"last_user"=>$this->id_user,"last_update"=>date("Y-m-d H:i:s")];
 		$this->db->where("id",$id);
-		$this->db->update("stpk",["status"=>4,"tgl_tiba"=>date("Y-m-d")]);
+		$this->db->update("stpk",$upd);
+		$this->Stpk_history_model->log_diff_rows($before, $upd, 'STATUS', 'admin/stpk/diterima', $this->id_user);
 		echo json_encode(["status"=>true,"message"=>"Berhasil.."]);
 	}
 	
@@ -260,28 +274,12 @@ class Stpk extends CI_Controller {
 		$updated 		= $this->input->post("updated");
 	  	$deleted 		= $this->input->post("deleted");
 
-		if (isset($_GET["id_kapal"]) && $_GET["voyage"] != ''){
-    
-			$lanjut = "";
-			if (isset($_GET["filter_kategori"]) && $_GET["filter_kategori"] != ''){
-			    $filter_kategori = $_GET["filter_kategori"];
-				$lanjut .= " and i.id = $filter_kategori";
-			}
-			
-			if (isset($_GET["kategori"]) && $_GET["kategori"] != ''){
-			    $kategori = $_GET["kategori"];
-				$lanjut .= " and a.id_kategori = $kategori";
-			}
+		$has_get_filter = isset($_GET["id_kapal"]) && isset($_GET["voyage"]) && $_GET["id_kapal"] !== '' && $_GET["voyage"] !== '';
+		$search_value   = isset($_POST['search']['value']) ? trim($_POST['search']['value']) : '';
 
-			if (isset($_GET["status"]) && $_GET["status"] != ''){
-				$lanjut .= " and a.status = '$_GET[status]'";
-			}
-
-			if (isset($_GET["service"]) && $_GET["service"] != ''){
-				$lanjut .= " and a.service = '$_GET[service]'";
-			}
-
-			$query = $this->db->select("a.*,i.nama_kategori,f.nama as rc, d.nama as dari_b, e.nama as tujuan_b ,concat(b.nama,' (', b.warna ,') ') as nama_kapal")->from("stpk a")
+		if ($has_get_filter){
+			$query = $this->db->select("a.id,a.created_at,a.nomor,a.status,i.nama_kategori,f.nama as rc,d.nama as dari_b,e.nama as tujuan_b")
+			->from("stpk a")
 			->join("kapal b","a.id_kapal = b.id","left")
 			->join("wilayah d","a.dari = d.id","left")
 			->join("wilayah e","a.tujuan = e.id","left")
@@ -289,10 +287,28 @@ class Stpk extends CI_Controller {
 			->join("voyage g","a.id_voyage = g.id","left")
 			->join("kat_kendaraan h","a.id_kategori = h.id","left")
 			->join("kategori i","h.id_kategori = i.id","left")
-			->where("a.id_kapal = '$_GET[id_kapal]' and g.id='$_GET[voyage]' $lanjut");
+			->where("a.id_kapal", $_GET["id_kapal"])
+			->where("g.id", $_GET["voyage"]);
+
+			if (isset($_GET["filter_kategori"]) && $_GET["filter_kategori"] != ''){
+				$this->db->where("i.id", $_GET["filter_kategori"]);
+			}
+
+			if (isset($_GET["kategori"]) && $_GET["kategori"] != ''){
+				$this->db->where("a.id_kategori", $_GET["kategori"]);
+			}
+
+			if (isset($_GET["status"]) && $_GET["status"] != ''){
+				$this->db->where("a.status", $_GET["status"]);
+			}
+
+			if (isset($_GET["service"]) && $_GET["service"] != ''){
+				$this->db->where("a.service", $_GET["service"]);
+			}
 
 		} else {
-			$query = $this->db->select("a.*,h.nama_kategori,f.nama as rc, d.nama as dari_b, e.nama as tujuan_b ,concat(b.nama,' (', b.warna ,') ') as nama_kapal")->from("stpk a")
+			$query = $this->db->select("a.id,a.created_at,a.nomor,a.status,h.nama_kategori,f.nama as rc,d.nama as dari_b,e.nama as tujuan_b")
+		  ->from("stpk a")
 		  ->join("kapal b","a.id_kapal = b.id","left")
 		  ->join("wilayah d","a.dari = d.id","left")
 		  ->join("wilayah e","a.tujuan = e.id","left")
@@ -392,12 +408,175 @@ class Stpk extends CI_Controller {
 	        }
 
 	      $output = array(
-	        "draw" => $_POST['draw'],
-	        "recordsTotal" => $this->DataTable->count_all($query),
+	        "draw" => isset($_POST['draw']) ? $_POST['draw'] : 0,
+	        "recordsTotal" => ($search_value === '' && !$has_get_filter) ? $list['count_filtered'] : $this->db->count_all('stpk'),
 	        "recordsFiltered" => $list['count_filtered'],
 	        "data" => $data
 	      );
 	      echo json_encode($output);
+	}
+
+	public function history(){
+		$this->response->require_permission($this->role, 'admin/stpk/history', 'status');
+		$data["title"]       = $this->appinfo->appname;
+		$data["menu"]        = "Report";
+		$data["submenu"]     = "Riwayat Perubahan STPK";
+		$data["otoritas"]    = $this->db_model->get_role_name($this->role);
+		$data["breadcrumb"]  = ["Admin", $data["menu"], $data["submenu"]];
+		$data["table_ready"] = $this->Stpk_history_model->is_ready();
+		$data["nomor"]       = trim((string)$this->input->get("nomor"));
+		$data["pengguna"]    = $this->db->select("a.id, COALESCE(b.nama, a.username) as nama")
+			->from("users a")
+			->join("pengguna b", "a.id = b.id_user", "left")
+			->order_by("nama", "asc")
+			->get();
+		$this->load->view('admin/stpk_history', $data, FALSE);
+	}
+
+	public function get_history(){
+		$this->response->require_permission($this->role, 'admin/stpk/history', 'status');
+		if (!$this->Stpk_history_model->is_ready()){
+			echo json_encode([
+				"draw" => isset($_POST['draw']) ? (int)$_POST['draw'] : 0,
+				"recordsTotal" => 0,
+				"recordsFiltered" => 0,
+				"data" => []
+			]);
+			return;
+		}
+
+		$this->load->model('DataTable');
+
+		$nomor     = trim((string)$this->input->post("nomor"));
+		$aksi      = trim((string)$this->input->post("aksi"));
+		$id_user   = trim((string)$this->input->post("id_user"));
+		$tgl_awal  = trim((string)$this->input->post("tgl_awal"));
+		$tgl_akhir = trim((string)$this->input->post("tgl_akhir"));
+
+		$query = $this->db->select("a.id, a.id_stpk, a.nomor_stpk, a.aksi, a.sumber, a.perubahan, a.keterangan, a.updated_at, COALESCE(b.nama, c.username, CONCAT('User #', a.updated_by)) as nama_pelaku, d.name as nama_role")
+			->from("histori_stpk a")
+			->join("pengguna b", "a.updated_by = b.id_user", "left")
+			->join("users c", "a.updated_by = c.id", "left")
+			->join("role d", "c.id_role = d.id", "left");
+
+		if ($nomor !== ''){
+			$this->db->like("a.nomor_stpk", $nomor);
+		}
+		if ($aksi !== ''){
+			$this->db->where("a.aksi", $aksi);
+		}
+		if ($id_user !== ''){
+			$this->db->where("a.updated_by", (int)$id_user);
+		}
+		if ($tgl_awal !== ''){
+			$this->db->where("DATE(a.updated_at) >=", $tgl_awal);
+		}
+		if ($tgl_akhir !== ''){
+			$this->db->where("DATE(a.updated_at) <=", $tgl_akhir);
+		}
+
+		$column_order  = [null, "a.updated_at", "a.nomor_stpk", "a.aksi", "a.sumber", "b.nama", null, null];
+		$column_search = ["a.nomor_stpk", "a.aksi", "a.sumber", "b.nama", "c.username", "a.keterangan"];
+		$order         = ["a.id" => "desc"];
+
+		$list = $this->DataTable->get_datatables($query, $column_order, $column_search, $order);
+		$data = [];
+		$no = isset($_POST['start']) ? (int)$_POST['start'] : 0;
+
+		$badge_map = [
+			'CREATE'    => 'badge-success',
+			'UPDATE'    => 'badge-info',
+			'STATUS'    => 'badge-warning',
+			'REALISASI' => 'badge-primary',
+			'DELETE'    => 'badge-danger',
+		];
+
+		foreach ($list['result'] as $rowi){
+			$no++;
+			$badge = isset($badge_map[$rowi->aksi]) ? $badge_map[$rowi->aksi] : 'badge-secondary';
+			$pelaku = htmlspecialchars((string)$rowi->nama_pelaku, ENT_QUOTES, 'UTF-8');
+			if (!empty($rowi->nama_role)){
+				$pelaku .= '<br><small class="text-muted">' . htmlspecialchars($rowi->nama_role, ENT_QUOTES, 'UTF-8') . '</small>';
+			}
+
+			$formatted = $this->Stpk_history_model->format_changes($rowi->perubahan);
+			$summary_items = [];
+			foreach (array_slice($formatted, 0, 3) as $chg){
+				$summary_items[] = '<b>' . htmlspecialchars($chg['field'], ENT_QUOTES, 'UTF-8') . '</b>: '
+					. htmlspecialchars($chg['lama'], ENT_QUOTES, 'UTF-8')
+					. ' &rarr; '
+					. htmlspecialchars($chg['baru'], ENT_QUOTES, 'UTF-8');
+			}
+			$more = count($formatted) > 3 ? '<br><small class="text-info">+' . (count($formatted) - 3) . ' perubahan lainnya</small>' : '';
+			$ringkasan = !empty($summary_items) ? implode('<br>', $summary_items) . $more : '<span class="text-muted">-</span>';
+
+			$row = [];
+			$row[] = $no;
+			$row[] = date('d-m-Y H:i:s', strtotime($rowi->updated_at));
+			$row[] = htmlspecialchars((string)$rowi->nomor_stpk, ENT_QUOTES, 'UTF-8');
+			$row[] = '<span class="badge ' . $badge . '">' . htmlspecialchars((string)$rowi->aksi, ENT_QUOTES, 'UTF-8') . '</span>';
+			$row[] = '<small>' . htmlspecialchars((string)$rowi->sumber, ENT_QUOTES, 'UTF-8') . '</small>';
+			$row[] = $pelaku;
+			$row[] = $ringkasan;
+			$row[] = '<button type="button" class="btn btn-xs btn-info" onclick="detailHistory(' . (int)$rowi->id . ')"><i class="fa fa-eye"></i> Detail</button>';
+			$data[] = $row;
+		}
+
+		echo json_encode([
+			"draw"            => isset($_POST['draw']) ? (int)$_POST['draw'] : 0,
+			"recordsTotal"    => $this->db->count_all('histori_stpk'),
+			"recordsFiltered" => $list['count_filtered'],
+			"data"            => $data
+		]);
+	}
+
+	public function detail_history($id = 0){
+		$this->response->require_permission($this->role, 'admin/stpk/history', 'status');
+		if (!$this->Stpk_history_model->is_ready()){
+			echo '<div class="alert alert-warning mb-0">Tabel histori_stpk belum tersedia.</div>';
+			return;
+		}
+
+		$row = $this->db->select("a.*, COALESCE(b.nama, c.username, CONCAT('User #', a.updated_by)) as nama_pelaku, d.name as nama_role")
+			->from("histori_stpk a")
+			->join("pengguna b", "a.updated_by = b.id_user", "left")
+			->join("users c", "a.updated_by = c.id", "left")
+			->join("role d", "c.id_role = d.id", "left")
+			->where("a.id", (int)$id)
+			->get()
+			->row();
+
+		if (!$row){
+			echo '<div class="alert alert-danger mb-0">Data riwayat tidak ditemukan.</div>';
+			return;
+		}
+
+		$changes = $this->Stpk_history_model->format_changes($row->perubahan);
+		$html = '<table class="table table-sm table-bordered mb-3">'
+			. '<tr><th style="width:150px">Nomor STPK</th><td>' . htmlspecialchars((string)$row->nomor_stpk, ENT_QUOTES, 'UTF-8') . '</td></tr>'
+			. '<tr><th>Waktu Update</th><td>' . date('d-m-Y H:i:s', strtotime($row->updated_at)) . '</td></tr>'
+			. '<tr><th>Pelaku</th><td>' . htmlspecialchars((string)$row->nama_pelaku, ENT_QUOTES, 'UTF-8') . (!empty($row->nama_role) ? ' (' . htmlspecialchars($row->nama_role, ENT_QUOTES, 'UTF-8') . ')' : '') . '</td></tr>'
+			. '<tr><th>Aksi / Sumber</th><td><span class="badge badge-info">' . htmlspecialchars((string)$row->aksi, ENT_QUOTES, 'UTF-8') . '</span> <small class="ml-1">' . htmlspecialchars((string)$row->sumber, ENT_QUOTES, 'UTF-8') . '</small></td></tr>';
+		if (!empty($row->keterangan)){
+			$html .= '<tr><th>Keterangan</th><td>' . htmlspecialchars((string)$row->keterangan, ENT_QUOTES, 'UTF-8') . '</td></tr>';
+		}
+		$html .= '</table>';
+
+		$html .= '<table class="table table-sm table-bordered table-striped mb-0">'
+			. '<thead><tr><th>Kolom</th><th>Sebelum</th><th>Sesudah</th></tr></thead><tbody>';
+		if (empty($changes)){
+			$html .= '<tr><td colspan="3" class="text-center text-muted">Tidak ada detail perubahan kolom</td></tr>';
+		} else {
+			foreach ($changes as $c){
+				$html .= '<tr>'
+					. '<td><b>' . htmlspecialchars($c['field'], ENT_QUOTES, 'UTF-8') . '</b></td>'
+					. '<td>' . htmlspecialchars($c['lama'], ENT_QUOTES, 'UTF-8') . '</td>'
+					. '<td>' . htmlspecialchars($c['baru'], ENT_QUOTES, 'UTF-8') . '</td>'
+					. '</tr>';
+			}
+		}
+		$html .= '</tbody></table>';
+		echo $html;
 	}
 
 }

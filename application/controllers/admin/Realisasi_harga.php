@@ -14,6 +14,7 @@ class Realisasi_harga extends CI_Controller {
 		$this->role = $dtoken->id_role;
 		$this->id_user = $dtoken->id;
 		$this->load->model('DataTable');
+		$this->load->model('Stpk_history_model');
 	}
 
 	public function index()
@@ -88,11 +89,22 @@ class Realisasi_harga extends CI_Controller {
 		$where_kategori = !empty($id_kategori) ? "and a.id_kategori = " . (int)$id_kategori : "";
 		$id_kat_kendaraan = !empty($id_kategori) ? (int)$id_kategori : 0;
 
+		$before_stpk = [];
+		if ($this->Stpk_history_model->is_ready()){
+			$before_stpk = $this->db->query("
+				SELECT a.* FROM stpk a
+				INNER JOIN kat_kendaraan b ON a.id_kategori = b.id
+				WHERE a.id_kapal = $id_kapal AND a.id_voyage = $voyage
+				and b.id_kategori = $id_filter $where_kategori and a.id_ekspedisi = $id_ekspedisi AND a.muatan = $muatan
+				$where_dari $where_tujuan
+			")->result();
+		}
+
 		$this->db->trans_start();
 		   $this->db->query("
     			UPDATE stpk a
     			INNER JOIN kat_kendaraan b ON a.id_kategori = b.id
-    			SET a.realisasi = '$harga'
+    			SET a.realisasi = '$harga', a.last_user = $this->id_user, a.last_update = '$created_date'
     			WHERE a.id_kapal = $id_kapal AND a.id_voyage = $voyage
     			and b.id_kategori = $id_filter $where_kategori and a.id_ekspedisi = $id_ekspedisi AND a.muatan = $muatan
     			$where_dari $where_tujuan
@@ -102,6 +114,7 @@ class Realisasi_harga extends CI_Controller {
 			insert into histori_realisasi (id_kapal,id_voyage,id_kategori,id_kat_kendaraan,id_ekspedisi,id_dari,id_tujuan,muatan,keterangan,realisasi,created_by,created_date) values
 			( $id_kapal, $voyage, $id_filter, $id_kat_kendaraan,$id_ekspedisi,$id_dari,$id_tujuan,$muatan,'$keterangan',$harga,$this->id_user,'$created_date')
 		");
+		$this->Stpk_history_model->log_diff_rows($before_stpk, ['realisasi' => $harga], 'REALISASI', 'admin/realisasi_harga/simpan_realisasi', $this->id_user, $keterangan);
 		$this->db->trans_complete();
 		$response = $this->db->trans_status();
         if($response === false){

@@ -30,6 +30,7 @@ class Master_data extends CI_Controller {
 		$data["deleted"] 	= $query->row("deleted");
 		$data["breadcrumb"] = ["Admin",$data["menu"],$data["submenu"]];
 		$data["wilayah"] = $this->db->get("wilayah");
+		$data["harga_kategori_ready"] = $this->db->table_exists("harga_kategori");
 		$this->load->view('admin/master/harga', $data, FALSE);
 	}
 
@@ -79,20 +80,23 @@ class Master_data extends CI_Controller {
 
 	public function otoritas_menu()
 	{
+		$this->response->require_permission($this->role, 21, 'status');
 		$data["title"] 		= $this->appinfo->appname;
-		$data["menu"] 		= " Master data";
+		$data["menu"] 		= "Master data";
 		$data["submenu"] 	= "Otoritas Menu";
 		$data["otoritas"] 	= $this->db_model->get_role_name($this->role);
 		$query 				= $this->db->query("select * from otori where id_menu=21 and id_role=$this->role");
 		$data["created"] 	= $query->row("created");
 		$data["updated"] 	= $query->row("updated");
 		$data["deleted"] 	= $query->row("deleted");
+		$data["roles"]      = $this->db->order_by("id", "asc")->get("role");
 		$data["breadcrumb"] = ["Admin",$data["menu"],$data["submenu"]];
 		$this->load->view('admin/master/otoritas_menu', $data, FALSE);
 	}
 
 	public function otoritas()
 	{
+		$this->response->require_permission($this->role, 15, 'status');
 		$data["title"] 		= $this->appinfo->appname;
 		$data["menu"] 		= "Master data";
 		$data["submenu"] 	= "Otoritas Akun";
@@ -153,7 +157,7 @@ class Master_data extends CI_Controller {
 					<button class="btn btn-xs btn-info" '. ($rowi->not_del != '1' ? '':'disabled') .' onclick="edit(\''.$rowi->id.'\')"><i class="fa fa-edit"></i></button>
 					';
 			}
-			if($updated == 0 && $deleted == 1){
+			else if($updated == 0 && $deleted == 1){
 				$row[] =
 					($rowi->not_del != '1' ? '<button class="btn btn-xs btn-danger" onclick="hapus(\'users\',\'id\',\''.$rowi->id.'\',\'#mTable\')"><i class="fa fa-trash"></i></button>' : '')
 					;
@@ -177,12 +181,211 @@ class Master_data extends CI_Controller {
 	}
 
 	public function get_role(){
-		$list_voyage = $this->db->query("SELECT * FROM role");
+		$list_voyage = $this->db->query("SELECT * FROM role ORDER BY id ASC");
 		$html = '<option value="">Pilih Role Yang Ingin Ditampilkan</option>';
 		foreach ($list_voyage->result() as $d) {
 			$html .= "<option value='$d->id'>$d->name</option>";
 		}
 		echo $html;
+	}
+
+	public function get_otoritas_matrix(){
+		$this->response->require_permission($this->role, 21, 'status');
+		$id_role = (int)$this->input->post('id_role');
+		if ($id_role <= 0){
+			echo json_encode(["status" => false, "msg" => "Pilih role terlebih dahulu", "data" => []]);
+			return;
+		}
+
+		$menus = $this->db->order_by("id", "asc")->get("menu")->result();
+		$otori_rows = $this->db->select("id_menu, MAX(status) as status, MAX(created) as created, MAX(updated) as updated, MAX(deleted) as deleted")
+			->from("otori")
+			->where("id_role", $id_role)
+			->group_by("id_menu")
+			->get()
+			->result();
+
+		$otori_map = [];
+		foreach ($otori_rows as $o){
+			$otori_map[(int)$o->id_menu] = $o;
+		}
+
+		$children_map = [];
+		$parents = [];
+		foreach ($menus as $m){
+			$pid = (int)$m->parent_id;
+			if ($pid === 0){
+				$parents[] = $m;
+			} else {
+				$children_map[$pid][] = $m;
+			}
+		}
+
+		$rows = [];
+		$visited = [];
+		$append_row = function($m, $is_child) use (&$rows, &$visited, $otori_map){
+			$id_menu = (int)$m->id;
+			$visited[$id_menu] = true;
+			$perm = isset($otori_map[$id_menu]) ? $otori_map[$id_menu] : null;
+			$rows[] = [
+				"id_menu"   => $id_menu,
+				"nama_menu" => $m->nama_menu,
+				"link"      => $m->link,
+				"is_child"  => $is_child,
+				"status"    => $perm ? (int)$perm->status : 0,
+				"created"   => $perm ? (int)$perm->created : 0,
+				"updated"   => $perm ? (int)$perm->updated : 0,
+				"deleted"   => $perm ? (int)$perm->deleted : 0,
+			];
+		};
+
+		foreach ($parents as $p){
+			$append_row($p, false);
+			$pid = (int)$p->id;
+			if (!empty($children_map[$pid])){
+				foreach ($children_map[$pid] as $c){
+					$append_row($c, true);
+				}
+			}
+		}
+		foreach ($menus as $m){
+			if (empty($visited[(int)$m->id])){
+				$append_row($m, false);
+			}
+		}
+
+		echo json_encode(["status" => true, "data" => $rows]);
+	}
+
+	public function simpan_otoritas_matrix(){
+		$this->response->require_permission($this->role, 21, 'updated');
+		$id_role = (int)$this->input->post('id_role');
+		$permissions_raw = $this->input->post('permissions');
+		$permissions = is_string($permissions_raw) ? json_decode($permissions_raw, true) : $permissions_raw;
+
+		if ($id_role <= 0 || !is_array($permissions)){
+			echo json_encode(["status" => false, "msg" => "Data role atau permission tidak valid"]);
+			return;
+		}
+
+		$role_exists = $this->db->where("id", $id_role)->get("role")->num_rows() > 0;
+		if (!$role_exists){
+			echo json_encode(["status" => false, "msg" => "Role tidak ditemukan"]);
+			return;
+		}
+
+		$valid_menus = [];
+		foreach ($this->db->select("id")->get("menu")->result() as $m){
+			$valid_menus[(int)$m->id] = true;
+		}
+
+		$this->db->trans_start();
+		foreach ($permissions as $item){
+			$id_menu = isset($item['id_menu']) ? (int)$item['id_menu'] : 0;
+			if (empty($valid_menus[$id_menu])){
+				continue;
+			}
+			$row_data = [
+				"status"  => !empty($item['status']) ? 1 : 0,
+				"created" => !empty($item['created']) ? 1 : 0,
+				"updated" => !empty($item['updated']) ? 1 : 0,
+				"deleted" => !empty($item['deleted']) ? 1 : 0,
+			];
+
+			$existing = $this->db->where("id_role", $id_role)->where("id_menu", $id_menu)->get("otori");
+			if ($existing->num_rows() === 1){
+				$this->db->where("id", $existing->row("id"))->update("otori", $row_data);
+			} else {
+				$this->db->where("id_role", $id_role)->where("id_menu", $id_menu)->delete("otori");
+				$row_data["id_role"] = $id_role;
+				$row_data["id_menu"] = $id_menu;
+				$this->db->insert("otori", $row_data);
+			}
+		}
+		$this->db->trans_complete();
+
+		if ($this->db->trans_status() === false){
+			echo json_encode(["status" => false, "msg" => "Gagal menyimpan perubahan otoritas"]);
+		} else {
+			echo json_encode(["status" => true, "msg" => "Otoritas menu berhasil disimpan"]);
+		}
+	}
+
+	public function simpan_role(){
+		$this->response->require_permission($this->role, 21, 'created');
+		$name = trim((string)$this->input->post("name"));
+		if ($name === ''){
+			echo json_encode(["status" => false, "msg" => "Nama role tidak boleh kosong"]);
+			return;
+		}
+
+		$dup = $this->db->where("LOWER(name)", strtolower($name))->get("role")->num_rows();
+		if ($dup > 0){
+			echo json_encode(["status" => false, "msg" => "Nama role sudah ada"]);
+			return;
+		}
+
+		$this->db->trans_start();
+		$this->db->insert("role", ["name" => $name]);
+		$new_role_id = $this->db->insert_id();
+
+		$menus = $this->db->select("id")->get("menu")->result();
+		foreach ($menus as $m){
+			$this->db->insert("otori", [
+				"id_role" => $new_role_id,
+				"id_menu" => (int)$m->id,
+				"status"  => ((int)$m->id === 1) ? 1 : 0,
+				"created" => 0,
+				"updated" => 0,
+				"deleted" => 0,
+			]);
+		}
+		$this->db->trans_complete();
+
+		if ($this->db->trans_status() === false){
+			echo json_encode(["status" => false, "msg" => "Gagal menambahkan role"]);
+		} else {
+			echo json_encode(["status" => true, "msg" => "Role berhasil ditambahkan", "id_role" => $new_role_id]);
+		}
+	}
+
+	public function sinkron_otori(){
+		$this->response->require_permission($this->role, 21, 'updated');
+		$this->db->trans_start();
+
+		// Hapus baris otori yang role atau menunya sudah tidak ada
+		$this->db->query("DELETE o FROM otori o LEFT JOIN role r ON o.id_role = r.id LEFT JOIN menu m ON o.id_menu = m.id WHERE r.id IS NULL OR m.id IS NULL");
+
+		// Bersihkan duplikat (pertahankan nilai permission tertinggi per pasangan role-menu)
+		$dups = $this->db->query("SELECT id_role, id_menu, MAX(status) as status, MAX(created) as created, MAX(updated) as updated, MAX(deleted) as deleted, COUNT(*) as c FROM otori GROUP BY id_role, id_menu HAVING c > 1")->result();
+		foreach ($dups as $d){
+			$this->db->where("id_role", (int)$d->id_role)->where("id_menu", (int)$d->id_menu)->delete("otori");
+			$this->db->insert("otori", [
+				"id_role" => (int)$d->id_role,
+				"id_menu" => (int)$d->id_menu,
+				"status"  => (int)$d->status,
+				"created" => (int)$d->created,
+				"updated" => (int)$d->updated,
+				"deleted" => (int)$d->deleted,
+			]);
+		}
+
+		// Tambahkan baris otori yang belum ada untuk setiap kombinasi role x menu
+		$this->db->query("
+			INSERT INTO otori (id_menu, id_role, status, created, updated, deleted)
+			SELECT m.id, r.id, 0, 0, 0, 0
+			FROM role r
+			CROSS JOIN menu m
+			LEFT JOIN otori o ON o.id_role = r.id AND o.id_menu = m.id
+			WHERE o.id IS NULL
+		");
+
+		$this->db->trans_complete();
+		if ($this->db->trans_status() === false){
+			echo json_encode(["status" => false, "msg" => "Sinkronisasi otoritas gagal"]);
+		} else {
+			echo json_encode(["status" => true, "msg" => "Sinkronisasi menu & role selesai"]);
+		}
 	}
 
 	public function get_otoritas_menu(){
@@ -265,6 +468,157 @@ class Master_data extends CI_Controller {
 		}
 		$this->load->view('admin/form/harga',$data);
 
+	}
+
+	public function form_harga_kategori($id = ''){
+		$data["id"] = $id;
+		$data["kategori_list"] = $this->db->order_by("nama_kategori", "asc")->get("kategori");
+		$data["ekspedisi_list"] = $this->db->order_by("nama_ekspedisi", "asc")->get("ekspedisi");
+
+		if ($id != ''){
+			$d = $this->db->where("id", (int)$id)->get("harga_kategori")->row();
+			$data["action"]                 = "EDIT";
+			$data["id_kategori"]            = $d ? $d->id_kategori : "";
+			$data["id_ekspedisi"]           = $d ? $d->id_ekspedisi : "";
+			$data["harga_muatan_kosong"]    = ($d && $d->harga_muatan_kosong !== null) ? (float)$d->harga_muatan_kosong : "";
+			$data["harga_muatan_isi"]       = ($d && $d->harga_muatan_isi !== null) ? (float)$d->harga_muatan_isi : "";
+			$data["harga_bongkaran_kosong"] = ($d && $d->harga_bongkaran_kosong !== null) ? (float)$d->harga_bongkaran_kosong : "";
+			$data["harga_bongkaran_isi"]    = ($d && $d->harga_bongkaran_isi !== null) ? (float)$d->harga_bongkaran_isi : "";
+		} else {
+			$data["action"]                 = "ADD";
+			$data["id_kategori"]            = "";
+			$data["id_ekspedisi"]           = "";
+			$data["harga_muatan_kosong"]    = "";
+			$data["harga_muatan_isi"]       = "";
+			$data["harga_bongkaran_kosong"] = "";
+			$data["harga_bongkaran_isi"]    = "";
+		}
+		$this->load->view('admin/form/harga_kategori', $data);
+	}
+
+	public function simpan_harga_kategori(){
+		if (!$this->db->table_exists("harga_kategori")){
+			echo json_encode(["status" => false, "msg" => "Tabel harga_kategori belum tersedia. Jalankan skrip SQL terlebih dahulu."]);
+			return;
+		}
+
+		$action       = $this->input->post("action");
+		$id           = (int)$this->input->post("id");
+		$id_kategori  = (int)$this->input->post("id_kategori");
+		$id_ekspedisi = (int)$this->input->post("id_ekspedisi");
+
+		if ($id_kategori <= 0 || $id_ekspedisi <= 0){
+			echo json_encode(["status" => false, "msg" => "Kategori dan Ekspedisi wajib dipilih"]);
+			return;
+		}
+
+		$this->db->where("id_kategori", $id_kategori)->where("id_ekspedisi", $id_ekspedisi);
+		if ($action === "EDIT" && $id > 0){
+			$this->db->where("id !=", $id);
+		}
+		if ($this->db->get("harga_kategori")->num_rows() > 0){
+			echo json_encode(["status" => false, "msg" => "Pengaturan harga untuk kombinasi Kategori & Ekspedisi ini sudah ada"]);
+			return;
+		}
+
+		$nullable_price = function($field){
+			$val = trim((string)$this->input->post($field));
+			if ($val === ''){
+				return null;
+			}
+			$clean = str_replace('.', '', $val);
+			$clean = str_replace(',', '.', $clean);
+			return (float)$clean;
+		};
+
+		date_default_timezone_set('Asia/Makassar');
+		$now = date("Y-m-d H:i:s");
+
+		$data = [
+			"id_kategori"            => $id_kategori,
+			"id_ekspedisi"           => $id_ekspedisi,
+			"harga_muatan_kosong"    => $nullable_price("harga_muatan_kosong"),
+			"harga_muatan_isi"       => $nullable_price("harga_muatan_isi"),
+			"harga_bongkaran_kosong" => $nullable_price("harga_bongkaran_kosong"),
+			"harga_bongkaran_isi"    => $nullable_price("harga_bongkaran_isi"),
+		];
+
+		if ($action === "EDIT" && $id > 0){
+			$data["update_by"]   = $this->id_user;
+			$data["update_date"] = $now;
+			$this->db->where("id", $id)->update("harga_kategori", $data);
+		} else {
+			$data["created_by"]   = $this->id_user;
+			$data["created_date"] = $now;
+			$this->db->insert("harga_kategori", $data);
+		}
+
+		echo json_encode(["status" => true, "msg" => "Harga kategori berhasil disimpan"]);
+	}
+
+	public function get_harga_kategori(){
+		if (!$this->db->table_exists("harga_kategori")){
+			echo json_encode([
+				"draw"            => isset($_POST['draw']) ? (int)$_POST['draw'] : 0,
+				"recordsTotal"    => 0,
+				"recordsFiltered" => 0,
+				"data"            => []
+			]);
+			return;
+		}
+
+		$this->load->model('DataTable');
+		$updated = $this->input->post("updated");
+		$deleted = $this->input->post("deleted");
+
+		$query = $this->db->select("a.*, b.nama_kategori, b.singkatan as singkatan_kategori, c.nama_ekspedisi")
+			->from("harga_kategori a")
+			->join("kategori b", "a.id_kategori = b.id", "left")
+			->join("ekspedisi c", "a.id_ekspedisi = c.id", "left");
+
+		$column_order  = [null, "b.nama_kategori", "c.nama_ekspedisi", "a.harga_muatan_kosong", "a.harga_muatan_isi", "a.harga_bongkaran_kosong", "a.harga_bongkaran_isi", null];
+		$column_search = ["b.nama_kategori", "b.singkatan", "c.nama_ekspedisi"];
+		$order         = ["a.id" => "desc"];
+
+		$list = $this->DataTable->get_datatables($query, $column_order, $column_search, $order);
+		$data = [];
+		$no = isset($_POST['start']) ? (int)$_POST['start'] : 0;
+
+		$fmt = function($val){
+			if ($val === null || $val === ''){
+				return '<span class="badge badge-secondary">Ikut Merk/Type</span>';
+			}
+			return number_format((float)$val, 0, ',', '.');
+		};
+
+		foreach ($list['result'] as $rowi){
+			$no++;
+			$row = [];
+			$row[] = $no;
+			$row[] = htmlspecialchars((string)$rowi->nama_kategori . (!empty($rowi->singkatan_kategori) ? ' (' . $rowi->singkatan_kategori . ')' : ''), ENT_QUOTES, 'UTF-8');
+			$row[] = htmlspecialchars((string)$rowi->nama_ekspedisi, ENT_QUOTES, 'UTF-8');
+			$row[] = $fmt($rowi->harga_muatan_kosong);
+			$row[] = $fmt($rowi->harga_muatan_isi);
+			$row[] = $fmt($rowi->harga_bongkaran_kosong);
+			$row[] = $fmt($rowi->harga_bongkaran_isi);
+
+			$aksi_btn = '';
+			if ($updated == 1){
+				$aksi_btn .= '<button class="btn btn-xs btn-info mr-1" onclick="editKategoriHarga(\''.$rowi->id.'\')"><i class="fa fa-edit"></i></button>';
+			}
+			if ($deleted == 1){
+				$aksi_btn .= '<button class="btn btn-xs btn-danger" onclick="hapus(\'harga_kategori\',\'id\',\''.$rowi->id.'\',\'#tableKategori\')"><i class="fa fa-trash"></i></button>';
+			}
+			$row[] = $aksi_btn;
+			$data[] = $row;
+		}
+
+		echo json_encode([
+			"draw"            => isset($_POST['draw']) ? (int)$_POST['draw'] : 0,
+			"recordsTotal"    => $this->db->count_all("harga_kategori"),
+			"recordsFiltered" => $list['count_filtered'],
+			"data"            => $data
+		]);
 	}
 
 	public function form_kategori($id = ''){
@@ -387,6 +741,8 @@ class Master_data extends CI_Controller {
 	}
 
 	public function simpan_otoritas(){
+		$action = $this->input->post("action");
+		$this->response->require_permission($this->role, 15, ($action === "EDIT") ? 'updated' : 'created');
 		$id = $this->input->post("id");
 		if ($id == ''){
 			$id = $this->db_model->max_id("id","users");
@@ -542,6 +898,13 @@ class Master_data extends CI_Controller {
 		$id = $this->input->post("id");
 		$data = $this->input->post();
 		unset($data["action"]);
+		foreach (["harga", "harga_muatan"] as $f) {
+			if (isset($data[$f])) {
+				$clean = str_replace('.', '', trim((string)$data[$f]));
+				$clean = str_replace(',', '.', $clean);
+				$data[$f] = ($clean === '') ? 0 : (float)$clean;
+			}
+		}
 		$this->db_model->save("harga",$data,$action,"id",$id);
 		echo json_encode(["status"=>true,"msg"=>"Berhasil disimpan"]);
 	}
@@ -581,6 +944,7 @@ class Master_data extends CI_Controller {
 	}
 	
 	public function simpan_otoritas_menu(){
+		$this->response->require_permission($this->role, 21, 'updated');
 		$action = $this->input->post("action");
 		$id = $this->input->post("id");
 		$data = $this->input->post();

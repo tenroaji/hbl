@@ -463,37 +463,61 @@
       })
     }
 
+    function initStpkTable(ajaxUrl, destroy) {
+      var searchTimer = null;
+      var config = {
+        "processing": true,
+        "serverSide": true,
+        "order": [],
+        "ajax": {
+          "url": ajaxUrl,
+          "type": "POST",
+          "global": false,
+          "data": ({updated: updated, deleted: deleted})
+        },
+        "columnDefs": [{
+          "targets": [0, 7, 8],
+          "orderable": false,
+        }],
+        "initComplete": function() {
+          var api = this.api();
+          var $searchInput = $('#mTable_filter input');
+          $searchInput.off('.DT .stpkSearch')
+            .on('input.stpkSearch', function() {
+              var val = this.value;
+              clearTimeout(searchTimer);
+              searchTimer = setTimeout(function() {
+                if (api.search() !== val) {
+                  api.search(val).draw();
+                }
+              }, 700);
+            })
+            .on('keydown.stpkSearch', function(e) {
+              if (e.keyCode === 13) {
+                e.preventDefault();
+                clearTimeout(searchTimer);
+                var val = this.value;
+                if (api.search() !== val) {
+                  api.search(val).draw();
+                }
+              }
+            });
+        }
+      };
+
+      if (destroy) {
+        config.bDestroy = true;
+      }
+
+      return $('#mTable').DataTable(config);
+    }
+
     function filter_kategori(kategori){
-      
-      $('#mTable').DataTable({
-          "bDestroy": true,
-          "processing": true,"serverSide": true,"order": [],
-          "ajax": {
-            "url": "<?= base_url("admin/stpk/get_stpk") ?>?kategori="+kategori,
-            "type": "POST",
-            "data":({updated:updated,deleted:deleted})
-          },
-          "columnDefs": [{
-            "targets": [0,7,8],
-            "orderable": false, 
-          }, ],
-        });
+      initStpkTable("<?= base_url("admin/stpk/get_stpk") ?>?kategori=" + kategori, true);
     }
 
     function filter_tanggal(tgl){
-        $('#mTable').DataTable({
-          "bDestroy": true,
-          "processing": true,"serverSide": true,"order": [],
-          "ajax": {
-            "url": "<?= base_url("admin/stpk/get_stpk") ?>?f_tanggal="+tgl,
-            "type": "POST",
-            "data":({updated:updated,deleted:deleted})
-          },
-          "columnDefs": [{
-            "targets": [0,7,8],
-            "orderable": false, 
-          }, ],
-        });
+      initStpkTable("<?= base_url("admin/stpk/get_stpk") ?>?f_tanggal=" + tgl, true);
     }
 
     function tambah_stpk() {
@@ -502,18 +526,7 @@
       $("#addStpk .title").text("Form Tambah pengiriman Kendaraan");
     }
 
-    $('#mTable').DataTable({
-      "processing": true,"serverSide": true,"order": [],
-      "ajax": {
-        "url": "<?= base_url("admin/stpk/get_stpk").$get ?>",
-        "type": "POST",
-        "data":({updated:updated,deleted:deleted})
-      },
-      "columnDefs": [{
-        "targets": [0,7,8],
-        "orderable": false, 
-      }, ],
-    });
+    initStpkTable("<?= base_url("admin/stpk/get_stpk").$get ?>", false);
 
     function editStpk(id){
       $.ajax({

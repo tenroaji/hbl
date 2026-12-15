@@ -15,6 +15,8 @@ class Tally extends CI_Controller {
 		}
 		$this->role = $dtoken->id_role;
 		$this->id_user = $dtoken->id;
+		$this->load->model('Stpk_history_model');
+		$this->load->model('Harga_model');
     }
 
     public function data_stpk(){
@@ -446,11 +448,15 @@ class Tally extends CI_Controller {
 
 	    		$this->db->insert("det_manifest",$data);
                 
-                $this->db->query("update stpk set status='2', keterangan='$keterangan',last_update='$date'  where nomor='$no_stpk'");
+                $before_stpk = $this->Stpk_history_model->get_rows_by_nomor($no_stpk);
+                $this->db->query("update stpk set status='2', keterangan='$keterangan',last_update='$date',last_user=$this->id_user where nomor='$no_stpk'");
+                $this->Stpk_history_model->log_diff_rows($before_stpk, ['status' => '2', 'keterangan' => $keterangan], 'STATUS', 'api/tally/m_input_stpk2', $this->id_user, $keterangan);
                 $this->response->send(true,"Berhasil Tally Naik");
             }else if ($checkSinggah > 0){
+                $before_stpk = $this->Stpk_history_model->get_rows_by_nomor($no_stpk);
                 $this->db->query("update stpk set status='2',last_user = $this->id_user,last_update='$date' where nomor='$no_stpk'");
                 $this->db->query("update det_manifest set status='2',last_user = $this->id_user,last_update='$date' where id_stpk='$id_stpk'");
+                $this->Stpk_history_model->log_diff_rows($before_stpk, ['status' => '2'], 'STATUS', 'api/tally/m_input_stpk2', $this->id_user);
                 $this->response->send(true,"Berhasil Tally Naik");
             }else {
                 $this->response->send(false,"Data STPK Tidak Ditemukan, Silahkan Daftarkan STPK");
@@ -458,16 +464,20 @@ class Tally extends CI_Controller {
 			
 		} else if ($jenis == "turun") {
 			if($cek_data > 0){
+                $before_stpk = $this->Stpk_history_model->get_rows_by_nomor($no_stpk);
                 if($id_tujuan == '0'){
                     $this->db->query("update stpk set status='6',last_update='$date',last_user=$this->id_user, keterangan='$keterangan' where nomor='$no_stpk'");
+                    $this->Stpk_history_model->log_diff_rows($before_stpk, ['status' => '6', 'keterangan' => $keterangan], 'STATUS', 'api/tally/m_input_stpk2', $this->id_user, $keterangan);
                     $this->response->send(true,"Berhasil Melakukan Pembatalan");
                 }else if($id_tujuan == $data_stpk->row('tujuan')){
                     $this->db->query("update stpk set status='3', last_user=$this->id_user,last_update='$date' where nomor='$no_stpk'");
                     $this->db->query("update det_manifest set status='3',last_user=$this->id_user,last_update='$date' where id_stpk='$id_stpk'");
+                    $this->Stpk_history_model->log_diff_rows($before_stpk, ['status' => '3'], 'STATUS', 'api/tally/m_input_stpk2', $this->id_user);
                     $this->response->send(true,"Berhasil Tally Turun");
                 }else{
                     $this->db->query("update stpk set status = '7',last_user='$this->id_user' ,last_update='$date' where nomor='$no_stpk'");
                     $this->db->query("update det_manifest set status='3',last_user=$this->id_user,last_update='$date' where id_stpk='$id_stpk'");
+                    $this->Stpk_history_model->log_diff_rows($before_stpk, ['status' => '7'], 'STATUS', 'api/tally/m_input_stpk2', $this->id_user);
                     $this->response->send(true,"Berhasil Tally Singgah");
                 }
                 
@@ -491,16 +501,19 @@ class Tally extends CI_Controller {
         $no_rangka      = $this->input->post("no_rangka");
         $no_polisi      = $this->input->post("no_polisi");
     	$date           = date("Y-m-d H:i:s");
-        if ($muatan == 0){
-		    $harga = $this->db->query("SELECT harga FROM kat_kendaraan WHERE id = $id_kategori ")->row("harga") ;
-		}else {
-		    $harga = $this->db->query("SELECT harga_muatan FROM kat_kendaraan WHERE id = $id_kategori ")->row("harga_muatan") ;
-		}
+        $stpk_row       = $this->db->where("nomor", $nomor)->get("stpk")->row();
+        $id_ekspedisi   = $stpk_row ? $stpk_row->id_ekspedisi : 0;
+        $harga          = $this->Harga_model->resolve_harga($id_kategori, $id_ekspedisi, $dari, $tujuan, $muatan, false);
+        $before_stpk = $this->Stpk_history_model->get_rows_by_nomor($nomor);
         $query = $this->db->query("
             update stpk set muatan = '$muatan', harga= $harga, dari=$dari, tujuan=$tujuan, 
             no_polisi='$no_polisi',no_rangka='$no_rangka',last_user=$this->id_user,last_update='$date' where nomor = '$nomor'
         ");
         if($this->db->affected_rows()>0){
+            $this->Stpk_history_model->log_diff_rows($before_stpk, [
+                'muatan' => $muatan, 'harga' => $harga, 'dari' => $dari, 'tujuan' => $tujuan,
+                'no_polisi' => $no_polisi, 'no_rangka' => $no_rangka
+            ], 'UPDATE', 'api/tally/set_muatan', $this->id_user);
             $this->response->send(true,"Berhasil Mengubah Muatan");
         }
         else{
@@ -531,15 +544,15 @@ class Tally extends CI_Controller {
         
         if ($jenis == "naik"){
             
-            if ($muatan == 0){
-    		    $harga = $this->db->query("SELECT harga FROM kat_kendaraan WHERE id = $id_kategori ")->row("harga") ;
-    		}else {
-    		    $harga = $this->db->query("SELECT harga_muatan FROM kat_kendaraan WHERE id = $id_kategori ")->row("harga_muatan") ;
-    		}
             $data_kendaraan = $this->db->query("select * from stpk where nomor='$no_stpk' AND status = 1");
             $data_stpk_singgah = $this->db->query("select * from stpk where nomor='$no_stpk' AND status = 7");
             $checkNaik = $data_kendaraan->num_rows();
             $checkSinggah = $data_stpk_singgah->num_rows();
+            $ref_stpk = ($checkNaik > 0) ? $data_kendaraan->row() : $data_stpk_singgah->row();
+            $id_ekspedisi_stpk = $ref_stpk ? $ref_stpk->id_ekspedisi : 0;
+            $dari_stpk = !empty($id_dari) ? $id_dari : ($ref_stpk ? $ref_stpk->dari : 0);
+            $tujuan_stpk = !empty($update_tujuan) ? $update_tujuan : ($ref_stpk ? $ref_stpk->tujuan : 0);
+            $harga = $this->Harga_model->resolve_harga($id_kategori, $id_ekspedisi_stpk, $dari_stpk, $tujuan_stpk, $muatan, false);
             if ($checkNaik > 0){
                 
                 $cek = $this->db->query("
@@ -574,10 +587,11 @@ class Tally extends CI_Controller {
 	    			"last_update" => date("Y-m-d H:i:s")
 	    		];
                 
+                $before_stpk = $this->Stpk_history_model->get_rows_by_nomor($no_stpk);
                 $this->db->trans_start();
 	    		$this->db->insert("det_manifest",$data);
                 
-                $this->db->query("update stpk set status='2',muatan='$muatan',harga=$harga , keterangan='$keterangan',last_update='$date', dari = $id_dari , tujuan = $update_tujuan, no_polisi = '$no_polisi',
+                $this->db->query("update stpk set status='2',muatan='$muatan',harga=$harga , keterangan='$keterangan',last_update='$date',last_user=$this->id_user, dari = $id_dari , tujuan = $update_tujuan, no_polisi = '$no_polisi',
                     no_rangka = '$no_rangka'  where nomor='$no_stpk'");
                 $this->db->trans_complete();
                 $response = $this->db->trans_status();
@@ -585,9 +599,14 @@ class Tally extends CI_Controller {
                     $this->response->send(false,"Gagal Tally Naik");
                 }
                 else{
+                    $this->Stpk_history_model->log_diff_rows($before_stpk, [
+                        'status' => '2', 'muatan' => $muatan, 'harga' => $harga, 'keterangan' => $keterangan,
+                        'dari' => $id_dari, 'tujuan' => $update_tujuan, 'no_polisi' => $no_polisi, 'no_rangka' => $no_rangka
+                    ], 'STATUS', 'api/tally/updateStatusSTPK', $this->id_user, $keterangan);
                     $this->response->send(true,"Berhasil Tally Naik");
                 }
             }else if ($checkSinggah > 0){
+                $before_stpk = $this->Stpk_history_model->get_rows_by_nomor($no_stpk);
                 $this->db->trans_start();
                 $this->db->query("
                     update stpk set status = '2', muatan = '$muatan', harga = $harga , last_update='$date',
@@ -602,6 +621,10 @@ class Tally extends CI_Controller {
                     $this->response->send(false,"Gagal Tally Naik");
                 }
                 else{
+                    $this->Stpk_history_model->log_diff_rows($before_stpk, [
+                        'status' => '2', 'muatan' => $muatan, 'harga' => $harga,
+                        'dari' => $id_dari, 'tujuan' => $update_tujuan, 'no_polisi' => $no_polisi, 'no_rangka' => $no_rangka
+                    ], 'STATUS', 'api/tally/updateStatusSTPK', $this->id_user);
                     $this->response->send(true,"Berhasil Tally Naik");
                 }
             }else {
@@ -610,8 +633,10 @@ class Tally extends CI_Controller {
 			
 		} else if ($jenis == "turun") {
 			if($cek_data > 0){
+                $before_stpk = $this->Stpk_history_model->get_rows_by_nomor($no_stpk);
                 if($id_tujuan == '0'){
                     $this->db->query("update stpk set status='6',last_update='$date',last_user=$this->id_user, keterangan='$keterangan' where nomor='$no_stpk'");
+                    $this->Stpk_history_model->log_diff_rows($before_stpk, ['status' => '6', 'keterangan' => $keterangan], 'STATUS', 'api/tally/updateStatusSTPK', $this->id_user, $keterangan);
                     $this->response->send(true,"Berhasil Melakukan Pembatalan");
                 }else if($id_tujuan == $data_stpk->row('tujuan')){
                     $this->db->trans_start();
@@ -624,6 +649,7 @@ class Tally extends CI_Controller {
                         $this->response->send(false,"Gagal Tally Turun");
                     }
                     else{
+                        $this->Stpk_history_model->log_diff_rows($before_stpk, ['status' => '3'], 'STATUS', 'api/tally/updateStatusSTPK', $this->id_user);
                         $this->response->send(true,"Berhasil Tally Turun");
                     }
                 }else{
@@ -636,6 +662,7 @@ class Tally extends CI_Controller {
                         $this->response->send(false,"Gagal Tally Singgah");
                     }
                     else{
+                        $this->Stpk_history_model->log_diff_rows($before_stpk, ['status' => '7'], 'STATUS', 'api/tally/updateStatusSTPK', $this->id_user);
                         $this->response->send(true,"Berhasil Tally Singgah");
                     }
                 }
@@ -687,12 +714,14 @@ class Tally extends CI_Controller {
 				$this->db->where("id",$data_det_manifest->row("id"));
 	    		$this->db->update("det_manifest",["status"=>2,"last_update"=>date("Y-m-d H:i:s")]);
 
+				$before_stpk = $this->Stpk_history_model->get_rows_by_id($data_kendaraan->row("id"));
 				$this->db->where("id",$data_kendaraan->row("id"));
-				$du1 = ["status"=>3,"last_update"=>date("Y-m-d H:i:s")];
+				$du1 = ["status"=>3,"last_user"=>$this->id_user,"last_update"=>date("Y-m-d H:i:s")];
 				if ($keterangan != null && $keterangan != ''){
 		    		$du1["keterangan"] = $keterangan;
 				}
 	    		$this->db->update("stpk",$du1);
+				$this->Stpk_history_model->log_diff_rows($before_stpk, $du1, 'STATUS', 'api/tally/m_input_stpk', $this->id_user, $keterangan);
 
 	    		$this->response->send(true,"Berhasil..");
 			} else {
@@ -735,12 +764,14 @@ class Tally extends CI_Controller {
 
 	    		$this->db->insert("det_manifest",$data);
 
+	    		$before_stpk = $this->Stpk_history_model->get_rows_by_id($data_kendaraan->row("id"));
 	    		$this->db->where("id",$data_kendaraan->row("id"));
-	    		$du1 = ["status"=>2,"last_update"=>date("Y-m-d H:i:s")];
+	    		$du1 = ["status"=>2,"last_user"=>$this->id_user,"last_update"=>date("Y-m-d H:i:s")];
 	    		if ($keterangan != null && $keterangan != ''){
 		    		$du1["keterangan"] = $keterangan;
 	    		}
 	    		$this->db->update("stpk",$du1);
+	    		$this->Stpk_history_model->log_diff_rows($before_stpk, $du1, 'STATUS', 'api/tally/m_input_stpk', $this->id_user, $keterangan);
 
 	    		$this->response->send(true,"Berhasil..");
 	    	} else {

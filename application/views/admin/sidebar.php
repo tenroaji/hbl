@@ -50,7 +50,7 @@
         $cur_menu    = isset($menu) ? trim($menu) : '';
         $cur_submenu = isset($submenu) ? trim($submenu) : '';
 
-          $data = $this->db->query("select a.* from menu a inner join otori b on a.id=b.id_menu and b.status=1 and b.id_role=$this->role where a.parent_id is null or a.parent_id=''");
+          $data = $this->db->query("select distinct a.* from menu a inner join otori b on a.id=b.id_menu and b.status=1 and b.id_role=$this->role where a.parent_id is null or a.parent_id='' order by a.id asc");
           foreach($data->result() as $key){
             $link     = base_url($key->link);
             $key_link = trim((string)$key->link, '/');
@@ -62,7 +62,7 @@
               $icon_2 = "";
             }
 
-            $sub_menu       = $this->db->query("select a.* from menu a inner join otori b on a.id=b.id_menu and b.status=1 and b.id_role=$this->role where a.parent_id='$key->id'");
+            $sub_menu       = $this->db->query("select distinct a.* from menu a inner join otori b on a.id=b.id_menu and b.status=1 and b.id_role=$this->role where a.parent_id='$key->id' order by a.id asc");
             $jml_sub_menu   = $sub_menu->num_rows();
             $has_active_sub = false;
             $sub_menux      = "";

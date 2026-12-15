@@ -30,11 +30,11 @@
 	
 	<div class="form-group">
 		<b>Harga Default</b>
-		<input type="number" class="form-control" name="harga" value="<?= $harga ?>" placeholder="Masukkan Harga">
+		<input type="text" inputmode="numeric" class="form-control rupiah-input" name="harga" value="<?= ($harga !== '' ? number_format((float)$harga, 0, ',', '.') : '') ?>" placeholder="Masukkan Harga">
 	</div>
 	<div class="form-group">
 		<b>Harga Muatan</b>
-		<input type="number" class="form-control" name="harga_muatan" value="<?= $harga_muatan ?>" placeholder="Masukkan Harga Muatan">
+		<input type="text" inputmode="numeric" class="form-control rupiah-input" name="harga_muatan" value="<?= ($harga_muatan !== '' ? number_format((float)$harga_muatan, 0, ',', '.') : '') ?>" placeholder="Masukkan Harga Muatan">
 	</div>
 	
      <div class="form-group">
@@ -71,6 +71,9 @@
 
 	$('#id_ekspedisi').select2({
 		placeholder : "Pilih Ekspedisi"
+	});
+	$('.rupiah-input').on('input', function() {
+		this.value = formatRupiah(this.value);
 	});
 	$("#form").on("submit",function(e){
 		e.preventDefault();

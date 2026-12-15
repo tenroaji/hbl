@@ -18,6 +18,8 @@ class Stpk extends CI_Controller {
 		$this->role = $dtoken->id_role;
 		$this->wilayah = $dtoken->wilayah;
 		$this->id_user = $dtoken->id;
+		$this->load->model('Stpk_history_model');
+		$this->load->model('Harga_model');
     }
 
     public function getVoyageByKapal(){
@@ -151,12 +153,15 @@ class Stpk extends CI_Controller {
 		$nomor = $this->input->post("nomor");
 		$alasan = $this->input->post("alasan");
 		 $date = date('Y-m-d H:i:s');
+		$before = $this->Stpk_history_model->get_rows_by_nomor($nomor);
 		$status = $this->db->query("SELECT status FROM stpk WHERE nomor = '$nomor' ")->row("status");
+		$new_status = ($status == "2") ? '6' : '5';
 		if ($status == "2"){
 			$this->db->query("UPDATE stpk SET status = '6', keterangan = '$alasan', last_user = '$this->id_user', last_update = '$date' WHERE nomor = '$nomor' ");
 		} else {
 			$this->db->query("UPDATE stpk SET status = '5', keterangan = '$alasan', last_user = '$this->id_user', last_update = '$date'  WHERE nomor = '$nomor' ");
 		}
+		$this->Stpk_history_model->log_diff_rows($before, ['status' => $new_status, 'keterangan' => $alasan], 'STATUS', 'api/stpk/batal_stpk', $this->id_user, $alasan);
 		$this->response->send(true,"Berhasil Membatalkan Unit $nomor");
 	}
 
@@ -184,11 +189,14 @@ class Stpk extends CI_Controller {
         $data["last_user"]  = $this->id_user;
         $data["created_by"] = $this->id_user;
     
-        if ($data['muatan'] == 0) {
-            $data["harga"] = $this->db->query("SELECT harga FROM harga WHERE id_kat_kendaraan = '".$data["id_kategori"]."' and id_ekspedisi = '".$data["id_ekspedisi"]."' and dari = '".$data["dari"]."' and tujuan = '".$data["tujuan"]."'")->row("harga");
-        } else {
-            $data["harga"] = $this->db->query("SELECT harga_muatan FROM harga WHERE id_kat_kendaraan = '".$data["id_kategori"]."' and id_ekspedisi = '".$data["id_ekspedisi"]."' and dari = '".$data["dari"]."' and tujuan = '".$data["tujuan"]."'")->row("harga_muatan");
-        }
+        $data["harga"] = $this->Harga_model->resolve_harga(
+            $data["id_kategori"],
+            isset($data["id_ekspedisi"]) ? $data["id_ekspedisi"] : 0,
+            isset($data["dari"]) ? $data["dari"] : 0,
+            isset($data["tujuan"]) ? $data["tujuan"] : 0,
+            $data["muatan"],
+            true
+        );
     
         $data["kategori_kendaraan"] = $this->db->query("SELECT nama FROM kat_kendaraan WHERE id = '".$data["id_kategori"]."' ")->row("nama");
     
@@ -231,7 +239,8 @@ class Stpk extends CI_Controller {
             $this->response->send(false, "Database error. Data gagal disimpan.");
             return;
         }
-    
+
+        $this->Stpk_history_model->log_create($id_stpk, $data, 'api/stpk/tambah_stpk2', $this->id_user);
         $this->response->send(true,"Stpk Berhasil di tambah");
     }
 
@@ -240,14 +249,14 @@ class Stpk extends CI_Controller {
 		$data = $_POST;
 		unset($data["token"]);
 		$data["last_user"] = $this->id_user;
-		if ($data['muatan'] == 0){
-		    
-		  //  $data["harga"] = $this->db->query("SELECT harga FROM kat_kendaraan WHERE id = '".$data["id_kategori"]."' ")->row("harga") ;
-		    $data["harga"] = $this->db->query("SELECT harga FROM harga WHERE id_kat_kendaraan = '".$data["id_kategori"]."' and id_ekspedisi = '".$data["id_ekspedisi"]."' and dari = '".$data["dari"]."' and tujuan = '".$data["tujuan"]."'")->row("harga") ;
-		}else {
-		  //  $data["harga"] = $this->db->query("SELECT harga_muatan FROM harga WHERE id = '".$data["id_kategori"]."' ")->row("harga_muatan") ;
-		    $data["harga"] = $this->db->query("SELECT harga_muatan FROM harga WHERE id_kat_kendaraan = '".$data["id_kategori"]."' and id_ekspedisi = '".$data["id_ekspedisi"]."' and dari = '".$data["dari"]."' and tujuan = '".$data["tujuan"]."'")->row("harga_muatan") ;
-		}
+		$data["harga"] = $this->Harga_model->resolve_harga(
+			$data["id_kategori"],
+			isset($data["id_ekspedisi"]) ? $data["id_ekspedisi"] : 0,
+			isset($data["dari"]) ? $data["dari"] : 0,
+			isset($data["tujuan"]) ? $data["tujuan"] : 0,
+			$data["muatan"],
+			true
+		);
 		$data["kategori_kendaraan"] = $this->db->query("SELECT nama FROM kat_kendaraan WHERE id = '".$data["id_kategori"]."' ")->row("nama") ;
 		$foto = null;
 		$pic_foto = null;
@@ -288,9 +297,12 @@ class Stpk extends CI_Controller {
 			move_uploaded_file($_FILES["pic_foto"]["tmp_name"], $path.$nameGbrPic);
 		}
 		
-		$this->db->where("nomor",$data["nomor"]);
+		$nomor_stpk = $data["nomor"];
+		$before = $this->Stpk_history_model->get_rows_by_nomor($nomor_stpk);
+		$this->db->where("nomor",$nomor_stpk);
 		unset($data["nomor"]);
         $this->db->update("stpk",$data);
+		$this->Stpk_history_model->log_diff_rows($before, $data, 'UPDATE', 'api/stpk/edit_stpk2', $this->id_user);
 
        
 
@@ -343,9 +355,11 @@ class Stpk extends CI_Controller {
 	public function hapus_stpk(){
 		$nomor = $this->input->post("nomor");
 		$alasan = $this->input->post("alasan");
+		$before = $this->Stpk_history_model->get_rows_by_nomor($nomor);
 		$status = $this->db->query("SELECT status FROM stpk WHERE nomor = '$nomor' ")->row("status");
         $date = date('Y-m-d H:i:s');
         $this->db->query("UPDATE stpk SET status = '10', keterangan = '$alasan', last_user = '$this->id_user', last_update = '$date' WHERE nomor = '$nomor' ");
+		$this->Stpk_history_model->log_diff_rows($before, ['status' => '10', 'keterangan' => $alasan], 'DELETE', 'api/stpk/hapus_stpk', $this->id_user, $alasan);
 		$this->response->send(true,"Berhasil");
 	}
 

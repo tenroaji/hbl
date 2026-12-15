@@ -148,8 +148,13 @@ class Dashboard extends CI_Controller {
 		$data = $this->db->get_where($table,[$field=>$value]);
         // echo json_encode(["status"=>true,"msg"=>"Berhasil dihapus"]);
 		if ($table == "det_manifest"){
-			$this->db->where("id",$data->row("id_stpk"));
-			$this->db->update("stpk",["status"=>'1']);
+			$this->load->model('Stpk_history_model');
+			$id_stpk = $data->row("id_stpk");
+			$before = $this->Stpk_history_model->get_rows_by_id($id_stpk);
+			$upd = ["status"=>'1', "last_user"=>$this->id_user, "last_update"=>date("Y-m-d H:i:s")];
+			$this->db->where("id",$id_stpk);
+			$this->db->update("stpk",$upd);
+			$this->Stpk_history_model->log_diff_rows($before, $upd, 'STATUS', 'admin/dashboard/hapus_det_manifest', $this->id_user);
 		}
 
 		if($data->row("foto") != '' && $data->row("foto") != null){
