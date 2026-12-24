@@ -29,7 +29,10 @@ class Master_data extends CI_Controller {
 		$data["updated"] 	= $query->row("updated");
 		$data["deleted"] 	= $query->row("deleted");
 		$data["breadcrumb"] = ["Admin",$data["menu"],$data["submenu"]];
-		$data["wilayah"] = $this->db->get("wilayah");
+		$data["wilayah"] = $this->db->order_by("nama", "asc")->get("wilayah");
+		$data["kategori_list"] = $this->db->order_by("nama_kategori", "asc")->get("kategori");
+		$data["ekspedisi_list"] = $this->db->order_by("nama_ekspedisi", "asc")->get("ekspedisi");
+		$data["kat_kendaraan_list"] = $this->db->order_by("nama", "asc")->get("kat_kendaraan");
 		$data["harga_kategori_ready"] = $this->db->table_exists("harga_kategori");
 		$this->load->view('admin/master/harga', $data, FALSE);
 	}
@@ -583,13 +586,22 @@ class Master_data extends CI_Controller {
 		}
 
 		$this->load->model('DataTable');
-		$updated = $this->input->post("updated");
-		$deleted = $this->input->post("deleted");
+		$updated      = $this->input->post("updated");
+		$deleted      = $this->input->post("deleted");
+		$id_kategori  = $this->input->post("id_kategori");
+		$id_ekspedisi = $this->input->post("id_ekspedisi");
 
 		$query = $this->db->select("a.*, b.nama_kategori, b.singkatan as singkatan_kategori, c.nama_ekspedisi")
 			->from("harga_kategori a")
 			->join("kategori b", "a.id_kategori = b.id", "left")
 			->join("ekspedisi c", "a.id_ekspedisi = c.id", "left");
+
+		if (!empty($id_kategori)){
+			$this->db->where("a.id_kategori", (int)$id_kategori);
+		}
+		if (!empty($id_ekspedisi)){
+			$this->db->where("a.id_ekspedisi", (int)$id_ekspedisi);
+		}
 
 		$column_order  = [null, "b.nama_kategori", "c.nama_ekspedisi", "a.harga_muatan_kosong", "a.harga_muatan_isi", "a.harga_bongkaran_kosong", "a.harga_bongkaran_isi", null];
 		$column_search = ["b.nama_kategori", "b.singkatan", "c.nama_ekspedisi"];
@@ -1254,8 +1266,8 @@ class Master_data extends CI_Controller {
 		}
 
 		$output = array(
-			"draw" => $_POST['draw'],
-			"recordsTotal" => $this->DataTable->count_all($query),
+			"draw" => isset($_POST['draw']) ? (int)$_POST['draw'] : 0,
+			"recordsTotal" => $this->db->count_all('rekening'),
 			"recordsFiltered" => $list['count_filtered'],
 			"data" => $data
 		);
@@ -1270,15 +1282,37 @@ class Master_data extends CI_Controller {
 							->join("kategori b","e.id_kategori=b.id","left")
 							->join("wilayah c","a.dari=c.id","left")
 							->join("wilayah d","a.tujuan=d.id","left");
-		$updated 		= $this->input->post("updated");
-		$deleted 		= $this->input->post("deleted");	
+		$updated          = $this->input->post("updated");
+		$deleted          = $this->input->post("deleted");
+		$id_kategori      = $this->input->post("id_kategori");
+		$id_kat_kendaraan = $this->input->post("id_kat_kendaraan");
+		$id_ekspedisi     = $this->input->post("id_ekspedisi");
+		$dari             = $this->input->post("dari");
+		$tujuan           = $this->input->post("tujuan");
+
+		if (!empty($id_kategori)){
+			$this->db->where("b.id", (int)$id_kategori);
+		}
+		if (!empty($id_kat_kendaraan)){
+			$this->db->where("a.id_kat_kendaraan", (int)$id_kat_kendaraan);
+		}
+		if (!empty($id_ekspedisi)){
+			$this->db->where("a.id_ekspedisi", (int)$id_ekspedisi);
+		}
+		if (!empty($dari)){
+			$this->db->where("a.dari", (int)$dari);
+		}
+		if (!empty($tujuan)){
+			$this->db->where("a.tujuan", (int)$tujuan);
+		}
+
 		$column_order 	= array(null, "e.nama","e.singkatan",'f.nama_ekspedisi','a.dari','a.tujuan',"a.harga","a.harga_muatan",null);
 		$column_search 	= array('e.nama','e.singkatan','f.nama_ekspedisi','a.dari','a.tujuan','b.nama_kategori',"a.harga","a.harga_muatan"); //set column field database for datatable searchable 
-		$order 			= array('id' => 'desc'); // default order
+		$order 			= array('a.id' => 'desc'); // default order
 	
 		$list 			= $this->DataTable->get_datatables($query, $column_order, $column_search, $order);
 		$data 			= array();
-		$no 			= $_POST['start'];
+		$no 			= isset($_POST['start']) ? (int)$_POST['start'] : 0;
 		foreach ($list['result'] as $rowi) {
 			$no++;
 			$row = array();
@@ -1317,8 +1351,8 @@ class Master_data extends CI_Controller {
 		}
 
 		$output = array(
-			"draw" => $_POST['draw'],
-			"recordsTotal" => $this->DataTable->count_all($query),
+			"draw" => isset($_POST['draw']) ? (int)$_POST['draw'] : 0,
+			"recordsTotal" => $this->db->count_all('harga'),
 			"recordsFiltered" => $list['count_filtered'],
 			"data" => $data
 		);
@@ -1375,8 +1409,8 @@ class Master_data extends CI_Controller {
 		}
 
 		$output = array(
-			"draw" => $_POST['draw'],
-			"recordsTotal" => $this->DataTable->count_all($query),
+			"draw" => isset($_POST['draw']) ? (int)$_POST['draw'] : 0,
+			"recordsTotal" => $this->db->count_all('kat_kendaraan'),
 			"recordsFiltered" => $list['count_filtered'],
 			"data" => $data
 		);
@@ -1426,8 +1460,8 @@ class Master_data extends CI_Controller {
 		}
 
 		$output = array(
-			"draw" => $_POST['draw'],
-			"recordsTotal" => $this->DataTable->count_all($query),
+			"draw" => isset($_POST['draw']) ? (int)$_POST['draw'] : 0,
+			"recordsTotal" => $this->db->count_all('kategori'),
 			"recordsFiltered" => $list['count_filtered'],
 			"data" => $data
 		);
@@ -1477,8 +1511,8 @@ class Master_data extends CI_Controller {
 		}
 
 		$output = array(
-			"draw" => $_POST['draw'],
-			"recordsTotal" => $this->DataTable->count_all($query),
+			"draw" => isset($_POST['draw']) ? (int)$_POST['draw'] : 0,
+			"recordsTotal" => $this->db->count_all('ekspedisi'),
 			"recordsFiltered" => $list['count_filtered'],
 			"data" => $data
 		);

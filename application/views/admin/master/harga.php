@@ -41,6 +41,58 @@
                 <div class="tab-content">
                   <!-- Tab 1: Harga Merk / Type -->
                   <div class="tab-pane fade show active" id="tabMerk" role="tabpanel">
+                    <div class="row mb-3 align-items-end">
+                      <div class="col-md-2 col-sm-6 mb-2">
+                        <label for="f_kategori" class="mb-1"><b>Kategori</b></label>
+                        <select id="f_kategori" class="form-control form-control-sm select2-filter">
+                          <option value="">Semua Kategori</option>
+                          <?php foreach ($kategori_list->result() as $d) { ?>
+                            <option value="<?= $d->id ?>"><?= htmlspecialchars($d->nama_kategori . (!empty($d->singkatan) ? ' (' . $d->singkatan . ')' : ''), ENT_QUOTES, 'UTF-8') ?></option>
+                          <?php } ?>
+                        </select>
+                      </div>
+                      <div class="col-md-3 col-sm-6 mb-2">
+                        <label for="f_kat_kendaraan" class="mb-1"><b>Merk / Type</b></label>
+                        <select id="f_kat_kendaraan" class="form-control form-control-sm select2-filter">
+                          <option value="">Semua Merk/Type</option>
+                          <?php foreach ($kat_kendaraan_list->result() as $d) { ?>
+                            <option value="<?= $d->id ?>"><?= htmlspecialchars($d->nama . (!empty($d->singkatan) ? ' (' . $d->singkatan . ')' : ''), ENT_QUOTES, 'UTF-8') ?></option>
+                          <?php } ?>
+                        </select>
+                      </div>
+                      <div class="col-md-2 col-sm-6 mb-2">
+                        <label for="f_ekspedisi" class="mb-1"><b>Pengirim / Ekspedisi</b></label>
+                        <select id="f_ekspedisi" class="form-control form-control-sm select2-filter">
+                          <option value="">Semua Ekspedisi</option>
+                          <?php foreach ($ekspedisi_list->result() as $d) { ?>
+                            <option value="<?= $d->id ?>"><?= htmlspecialchars($d->nama_ekspedisi, ENT_QUOTES, 'UTF-8') ?></option>
+                          <?php } ?>
+                        </select>
+                      </div>
+                      <div class="col-md-2 col-sm-6 mb-2">
+                        <label for="f_dari" class="mb-1"><b>Keberangkatan</b></label>
+                        <select id="f_dari" class="form-control form-control-sm select2-filter">
+                          <option value="">Semua Asal</option>
+                          <?php foreach ($wilayah->result() as $d) { ?>
+                            <option value="<?= $d->id ?>"><?= htmlspecialchars($d->nama, ENT_QUOTES, 'UTF-8') ?></option>
+                          <?php } ?>
+                        </select>
+                      </div>
+                      <div class="col-md-2 col-sm-6 mb-2">
+                        <label for="f_tujuan" class="mb-1"><b>Tujuan</b></label>
+                        <select id="f_tujuan" class="form-control form-control-sm select2-filter">
+                          <option value="">Semua Tujuan</option>
+                          <?php foreach ($wilayah->result() as $d) { ?>
+                            <option value="<?= $d->id ?>"><?= htmlspecialchars($d->nama, ENT_QUOTES, 'UTF-8') ?></option>
+                          <?php } ?>
+                        </select>
+                      </div>
+                      <div class="col-md-1 col-sm-6 mb-2">
+                        <button type="button" id="btnResetMerk" class="btn btn-outline-secondary btn-sm btn-block" title="Reset Filter">
+                          <i class="fa fa-undo"></i>
+                        </button>
+                      </div>
+                    </div>
                     <div class="row">
                       <div class='col-12 mb-3 created'>
                         <button class='btn btn-sm btn-primary' id='tambah'>Tambah Harga</button>
@@ -78,6 +130,31 @@
                     <div class="alert alert-info py-2" style="font-size: 13px;">
                       <i class="fas fa-info-circle mr-1"></i>
                       <b>Aturan Prioritas:</b> Pengaturan harga berdasarkan <b>Kategori + Ekspedisi</b> (Asal Jakarta = <b>Muatan</b>, Asal di Luar Jakarta = <b>Bongkaran</b>) diprioritaskan. Jika belum diatur / dikosongkan, sistem otomatis memakai harga dari <b>Merk / Type</b>.
+                    </div>
+                    <div class="row mb-3 align-items-end">
+                      <div class="col-md-4 col-sm-6 mb-2">
+                        <label for="fk_kategori" class="mb-1"><b>Filter Kategori</b></label>
+                        <select id="fk_kategori" class="form-control form-control-sm select2-filter">
+                          <option value="">Semua Kategori</option>
+                          <?php foreach ($kategori_list->result() as $d) { ?>
+                            <option value="<?= $d->id ?>"><?= htmlspecialchars($d->nama_kategori . (!empty($d->singkatan) ? ' (' . $d->singkatan . ')' : ''), ENT_QUOTES, 'UTF-8') ?></option>
+                          <?php } ?>
+                        </select>
+                      </div>
+                      <div class="col-md-4 col-sm-6 mb-2">
+                        <label for="fk_ekspedisi" class="mb-1"><b>Filter Ekspedisi</b></label>
+                        <select id="fk_ekspedisi" class="form-control form-control-sm select2-filter">
+                          <option value="">Semua Ekspedisi</option>
+                          <?php foreach ($ekspedisi_list->result() as $d) { ?>
+                            <option value="<?= $d->id ?>"><?= htmlspecialchars($d->nama_ekspedisi, ENT_QUOTES, 'UTF-8') ?></option>
+                          <?php } ?>
+                        </select>
+                      </div>
+                      <div class="col-md-2 col-sm-6 mb-2">
+                        <button type="button" id="btnResetKategori" class="btn btn-outline-secondary btn-sm">
+                          <i class="fa fa-undo"></i> Reset Filter
+                        </button>
+                      </div>
                     </div>
                     <div class="row">
                       <div class='col-12 mb-3 created'>
@@ -125,29 +202,59 @@
     $('.created').hide(500);
   }
 
-  $('#mTable').DataTable({
+  $('.select2-filter').select2({
+    allowClear: true,
+    width: '100%'
+  });
+
+  var tableMerk = $('#mTable').DataTable({
     "processing": true,
     "serverSide": true,
     "order": [],
     "ajax": {
       "url": "<?= base_url("admin/master_data/get_harga")?>",
       "type": "POST",
-      "data": ({updated: updated, deleted: deleted})
+      "global": false,
+      "data": function(d) {
+        d.updated          = updated;
+        d.deleted          = deleted;
+        d.id_kategori      = $('#f_kategori').val();
+        d.id_kat_kendaraan = $('#f_kat_kendaraan').val();
+        d.id_ekspedisi     = $('#f_ekspedisi').val();
+        d.dari             = $('#f_dari').val();
+        d.tujuan           = $('#f_tujuan').val();
+      }
     }
   });
 
+  $('#f_kategori, #f_kat_kendaraan, #f_ekspedisi, #f_dari, #f_tujuan').on('change', function() {
+    tableMerk.ajax.reload();
+  });
+
+  $('#btnResetMerk').on('click', function() {
+    $('#f_kategori, #f_kat_kendaraan, #f_ekspedisi, #f_dari, #f_tujuan').val('').trigger('change.select2');
+    tableMerk.search('').draw();
+  });
+
   var tableKategoriInited = false;
+  var tableKategori = null;
   function initTableKategori() {
     if (tableKategoriInited) return;
     tableKategoriInited = true;
-    $('#tableKategori').DataTable({
+    tableKategori = $('#tableKategori').DataTable({
       "processing": true,
       "serverSide": true,
       "order": [],
       "ajax": {
         "url": "<?= base_url("admin/master_data/get_harga_kategori") ?>",
         "type": "POST",
-        "data": ({updated: updated, deleted: deleted})
+        "global": false,
+        "data": function(d) {
+          d.updated      = updated;
+          d.deleted      = deleted;
+          d.id_kategori  = $('#fk_kategori').val();
+          d.id_ekspedisi = $('#fk_ekspedisi').val();
+        }
       },
       "columnDefs": [{
         "targets": [0, 7],
@@ -155,6 +262,19 @@
       }]
     });
   }
+
+  $('#fk_kategori, #fk_ekspedisi').on('change', function() {
+    if (tableKategori) {
+      tableKategori.ajax.reload();
+    }
+  });
+
+  $('#btnResetKategori').on('click', function() {
+    $('#fk_kategori, #fk_ekspedisi').val('').trigger('change.select2');
+    if (tableKategori) {
+      tableKategori.search('').draw();
+    }
+  });
 
   $('#tab-kategori-link').on('shown.bs.tab', function() {
     initTableKategori();
