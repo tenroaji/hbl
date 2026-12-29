@@ -17,6 +17,21 @@
     </div>
   </div>
 </div>
+<!-- Modal Large (Bulk Update Harga per Kategori) -->
+<div class="modal fade" id="modalBulkHarga" tabindex="-1" role="dialog" aria-labelledby="modalBulkHargaLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalBulkHargaLabel">Update Harga Berdasarkan Kategori</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+      </div>
+    </div>
+  </div>
+</div>
 <div class="wrapper">
   <?php $this->load->view('admin/navbar'); ?>
   <?php $this->load->view('admin/sidebar'); ?>
@@ -94,8 +109,11 @@
                       </div>
                     </div>
                     <div class="row">
-                      <div class='col-12 mb-3 created'>
-                        <button class='btn btn-sm btn-primary' id='tambah'>Tambah Harga</button>
+                      <div class="col-12 mb-3">
+                        <button class="btn btn-sm btn-primary created mr-1" id="tambah"><i class="fa fa-plus"></i> Tambah Harga</button>
+                        <?php if ((int)$updated === 1) { ?>
+                          <button class="btn btn-sm btn-warning" id="btnUpdateHargaKategori"><i class="fa fa-edit"></i> Update Harga per Kategori</button>
+                        <?php } ?>
                       </div>
                       <div class="col-md-12">
                         <div class="table-responsive">
@@ -288,6 +306,28 @@
         $("#myModal .modal-body").html(result);
         $("#myModal .modal-title").text("Tambah Harga");
         $("#myModal").modal("show");
+      }
+    });
+  });
+
+  $("#btnUpdateHargaKategori").click(function(){
+    $.ajax({
+      method : "POST",
+      url : "<?= base_url("admin/master_data/form_update_harga_kategori") ?>",
+      data : {
+        id_kategori  : $('#f_kategori').val(),
+        id_ekspedisi : $('#f_ekspedisi').val(),
+        dari         : $('#f_dari').val(),
+        tujuan       : $('#f_tujuan').val()
+      },
+      success : function(result){
+        $("#modalBulkHarga .modal-body").html(result);
+        $("#modalBulkHarga .modal-title").text("Update Harga Merk/Type Berdasarkan Kategori");
+        $("#modalBulkHarga").modal("show");
+      },
+      error : function(xhr){
+        var msg = (xhr.responseJSON && xhr.responseJSON.msg) ? xhr.responseJSON.msg : 'Gagal memuat form update harga';
+        Swal.fire({ html: '<h4>' + msg + '</h4>', icon: 'error' });
       }
     });
   });

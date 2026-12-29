@@ -936,6 +936,213 @@ class Master_data extends CI_Controller {
 		echo json_encode(["status"=>true,"msg"=>"Berhasil disimpan"]);
 	}
 
+	private function _parse_nullable_rupiah($raw){
+		$val = trim((string)$raw);
+		if ($val === ''){
+			return null;
+		}
+		$clean = str_replace('.', '', $val);
+		$clean = str_replace(',', '.', $clean);
+		if (!is_numeric($clean)){
+			return false;
+		}
+		$num = (float)$clean;
+		if ($num < 0){
+			return false;
+		}
+		return $num;
+	}
+
+	public function form_update_harga_kategori(){
+		$this->response->require_permission($this->role, 38, 'updated');
+		$data["kategori_list"]  = $this->db->order_by("nama_kategori", "asc")->get("kategori");
+		$data["ekspedisi_list"] = $this->db->order_by("nama_ekspedisi", "asc")->get("ekspedisi");
+		$data["wilayah"]        = $this->db->order_by("nama", "asc")->get("wilayah");
+		$data["f_kategori"]     = (int)$this->input->post("id_kategori");
+		$data["f_ekspedisi"]    = (int)$this->input->post("id_ekspedisi");
+		$data["f_dari"]         = (int)$this->input->post("dari");
+		$data["f_tujuan"]       = (int)$this->input->post("tujuan");
+		$this->load->view('admin/form/update_harga_kategori', $data);
+	}
+
+	public function preview_update_harga_kategori(){
+		$this->response->require_permission($this->role, 38, 'updated');
+		$id_kategori  = (int)$this->input->post("id_kategori");
+		$id_ekspedisi = (int)$this->input->post("id_ekspedisi");
+		$dari         = (int)$this->input->post("dari");
+		$tujuan       = (int)$this->input->post("tujuan");
+
+		if ($id_kategori <= 0){
+			echo json_encode([
+				"status" => false,
+				"msg"    => "Pilih kategori terlebih dahulu untuk melihat preview data."
+			]);
+			return;
+		}
+
+		$where = ["e.id_kategori = ?"];
+		$params = [$id_kategori];
+
+		if ($id_ekspedisi > 0){
+			$where[] = "a.id_ekspedisi = ?";
+			$params[] = $id_ekspedisi;
+		}
+		if ($dari > 0){
+			$where[] = "a.dari = ?";
+			$params[] = $dari;
+		}
+		if ($tujuan > 0){
+			$where[] = "a.tujuan = ?";
+			$params[] = $tujuan;
+		}
+
+		$where_sql = implode(" AND ", $where);
+
+		$count_row = $this->db->query("
+			SELECT COUNT(*) AS total
+			FROM harga a
+			INNER JOIN kat_kendaraan e ON a.id_kat_kendaraan = e.id
+			WHERE {$where_sql}
+		", $params)->row();
+		$total = $count_row ? (int)$count_row->total : 0;
+
+		$sample_rows = [];
+		if ($total > 0){
+			$sample_rows = $this->db->query("
+				SELECT
+					a.id,
+					e.nama AS nama_merk,
+					e.singkatan,
+					f.nama_ekspedisi,
+					c.nama AS nama_dari,
+					d.nama AS nama_tujuan,
+					a.harga,
+					IFNULL(a.harga_muatan, 0) AS harga_muatan
+				FROM harga a
+				INNER JOIN kat_kendaraan e ON a.id_kat_kendaraan = e.id
+				LEFT JOIN ekspedisi f ON a.id_ekspedisi = f.id
+				LEFT JOIN wilayah c ON a.dari = c.id
+				LEFT JOIN wilayah d ON a.tujuan = d.id
+				WHERE {$where_sql}
+				ORDER BY e.nama ASC, f.nama_ekspedisi ASC, a.id DESC
+				LIMIT 10
+			", $params)->result();
+		}
+
+		$sample = [];
+		foreach ($sample_rows as $r){
+			$sample[] = [
+				"id"             => (int)$r->id,
+				"nama_merk"      => (string)$r->nama_merk,
+				"singkatan"      => (string)$r->singkatan,
+				"nama_ekspedisi" => (string)$r->nama_ekspedisi,
+				"nama_dari"      => (string)$r->nama_dari,
+				"nama_tujuan"    => (string)$r->nama_tujuan,
+				"harga"          => (float)$r->harga,
+				"harga_muatan"   => (float)$r->harga_muatan,
+			];
+		}
+
+		echo json_encode([
+			"status" => true,
+			"total"  => $total,
+			"sample" => $sample
+		]);
+	}
+
+	public function simpan_update_harga_kategori(){
+		$this->response->require_permission($this->role, 38, 'updated');
+		$id_kategori  = (int)$this->input->post("id_kategori");
+		$id_ekspedisi = (int)$this->input->post("id_ekspedisi");
+		$dari         = (int)$this->input->post("dari");
+		$tujuan       = (int)$this->input->post("tujuan");
+
+		if ($id_kategori <= 0){
+			echo json_encode(["status" => false, "msg" => "Kategori wajib dipilih."]);
+			return;
+		}
+
+		$harga_baru        = $this->_parse_nullable_rupiah($this->input->post("harga"));
+		$harga_muatan_baru = $this->_parse_nullable_rupiah($this->input->post("harga_muatan"));
+
+		if ($harga_baru === false || $harga_muatan_baru === false){
+			echo json_encode(["status" => false, "msg" => "Format nominal harga tidak valid (harus berupa angka >= 0)."]);
+			return;
+		}
+
+		if ($harga_baru === null && $harga_muatan_baru === null){
+			echo json_encode(["status" => false, "msg" => "Isi minimal salah satu kolom harga (Harga Default atau Harga Muatan)."]);
+			return;
+		}
+
+		$where = ["e.id_kategori = ?"];
+		$where_params = [$id_kategori];
+
+		if ($id_ekspedisi > 0){
+			$where[] = "a.id_ekspedisi = ?";
+			$where_params[] = $id_ekspedisi;
+		}
+		if ($dari > 0){
+			$where[] = "a.dari = ?";
+			$where_params[] = $dari;
+		}
+		if ($tujuan > 0){
+			$where[] = "a.tujuan = ?";
+			$where_params[] = $tujuan;
+		}
+
+		$where_sql = implode(" AND ", $where);
+
+		$count_row = $this->db->query("
+			SELECT COUNT(*) AS total
+			FROM harga a
+			INNER JOIN kat_kendaraan e ON a.id_kat_kendaraan = e.id
+			WHERE {$where_sql}
+		", $where_params)->row();
+		$total_matched = $count_row ? (int)$count_row->total : 0;
+
+		if ($total_matched === 0){
+			echo json_encode(["status" => false, "msg" => "Tidak ada data harga merk/type yang sesuai dengan filter yang dipilih."]);
+			return;
+		}
+
+		$set_parts = [];
+		$set_params = [];
+		if ($harga_baru !== null){
+			$set_parts[] = "a.harga = ?";
+			$set_params[] = $harga_baru;
+		}
+		if ($harga_muatan_baru !== null){
+			$set_parts[] = "a.harga_muatan = ?";
+			$set_params[] = $harga_muatan_baru;
+		}
+
+		$set_sql = implode(", ", $set_parts);
+		$update_params = array_merge($set_params, $where_params);
+
+		$this->db->trans_start();
+		$this->db->query("
+			UPDATE harga a
+			INNER JOIN kat_kendaraan e ON a.id_kat_kendaraan = e.id
+			SET {$set_sql}
+			WHERE {$where_sql}
+		", $update_params);
+		$affected = $this->db->affected_rows();
+		$this->db->trans_complete();
+
+		if ($this->db->trans_status() === false){
+			echo json_encode(["status" => false, "msg" => "Gagal memperbarui harga berdasarkan kategori."]);
+			return;
+		}
+
+		echo json_encode([
+			"status"        => true,
+			"total_matched" => $total_matched,
+			"affected_rows" => $affected,
+			"msg"           => "Berhasil memperbarui harga untuk {$total_matched} data harga ({$affected} baris berubah nilainya)."
+		]);
+	}
+
 	public function simpan_filter_kategori(){
 		$action = $this->input->post("action");
 		$id = $this->input->post("id");
