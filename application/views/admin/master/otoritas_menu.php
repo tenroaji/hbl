@@ -86,7 +86,7 @@
                       <option value="bongkaran_balikpapan">Hanya Bongkaran Balikpapan (Dari Balikpapan)</option>
                     </select>
                     <small id="legacyScopeNote" class="text-warning d-none mt-1">
-                      Role ini masih memakai cakupan Bongkaran lama (Makassar &amp; Balikpapan). Pilih Bongkaran Makassar atau Bongkaran Balikpapan lalu simpan.
+                      Pilih Bongkaran Makassar atau Bongkaran Balikpapan lalu simpan.
                     </small>
                   </div>
                   <div class="col-md-5 text-md-right">
@@ -209,7 +209,7 @@
         var $scopeSelect = $('#data_scope');
         $scopeSelect.find('option[data-legacy="1"]').remove();
         if (res.data_scope === 'bongkaran') {
-          $scopeSelect.append('<option value="bongkaran" disabled data-legacy="1">Bongkaran Lama (Makassar &amp; Balikpapan)</option>');
+          $scopeSelect.append('<option value="bongkaran" disabled data-legacy="1">Hanya Bongkaran (Makassar &amp; Balikpapan)</option>');
           $scopeSelect.val('bongkaran');
           $('#legacyScopeNote').removeClass('d-none').addClass('d-block');
         } else {
