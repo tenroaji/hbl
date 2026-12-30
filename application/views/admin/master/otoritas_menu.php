@@ -35,14 +35,15 @@
         <div class="modal-body">
           <div class="form-group">
             <label for="role_name"><b>Nama Role</b></label>
-            <input type="text" name="name" id="role_name" class="form-control" placeholder="Contoh: Bongkaran" required>
+            <input type="text" name="name" id="role_name" class="form-control" placeholder="Contoh: Bongkaran Makassar" required>
           </div>
           <div class="form-group mb-0">
             <label for="role_data_scope"><b>Cakupan Data</b></label>
             <select name="data_scope" id="role_data_scope" class="form-control">
               <option value="all">Semua Data</option>
               <option value="muatan">Hanya Muatan (Dari Jakarta)</option>
-              <option value="bongkaran">Hanya Bongkaran (Di Luar Jakarta)</option>
+              <option value="bongkaran_makassar">Hanya Bongkaran Makassar (Dari Makassar)</option>
+              <option value="bongkaran_balikpapan">Hanya Bongkaran Balikpapan (Dari Balikpapan)</option>
             </select>
           </div>
         </div>
@@ -81,8 +82,12 @@
                     <select id="data_scope" class="form-control form-control-sm" <?= ($updated == 1 && !empty($scope_ready)) ? '' : 'disabled' ?>>
                       <option value="all">Semua Data</option>
                       <option value="muatan">Hanya Muatan (Dari Jakarta)</option>
-                      <option value="bongkaran">Hanya Bongkaran (Di Luar Jakarta)</option>
+                      <option value="bongkaran_makassar">Hanya Bongkaran Makassar (Dari Makassar)</option>
+                      <option value="bongkaran_balikpapan">Hanya Bongkaran Balikpapan (Dari Balikpapan)</option>
                     </select>
+                    <small id="legacyScopeNote" class="text-warning d-none mt-1">
+                      Role ini masih memakai cakupan Bongkaran lama (Makassar &amp; Balikpapan). Pilih Bongkaran Makassar atau Bongkaran Balikpapan lalu simpan.
+                    </small>
                   </div>
                   <div class="col-md-5 text-md-right">
                     <?php if ($created == 1) { ?>
@@ -201,8 +206,17 @@
       data: { id_role: idRole },
       dataType: 'json',
       success: function(res) {
-        if (res.data_scope) {
-          $('#data_scope').val(res.data_scope);
+        var $scopeSelect = $('#data_scope');
+        $scopeSelect.find('option[data-legacy="1"]').remove();
+        if (res.data_scope === 'bongkaran') {
+          $scopeSelect.append('<option value="bongkaran" disabled data-legacy="1">Bongkaran Lama (Makassar &amp; Balikpapan)</option>');
+          $scopeSelect.val('bongkaran');
+          $('#legacyScopeNote').removeClass('d-none').addClass('d-block');
+        } else {
+          $('#legacyScopeNote').addClass('d-none').removeClass('d-block');
+          if (res.data_scope) {
+            $scopeSelect.val(res.data_scope);
+          }
         }
         if (!res.status || !res.data.length) {
           $('#matrixBody').html('<tr><td colspan="6" class="text-center text-muted">Data menu tidak ditemukan</td></tr>');
@@ -305,16 +319,21 @@
       });
     });
 
+    var selectedScope = $('#data_scope').val();
     $.ajax({
       method: 'POST',
       url: '<?= base_url("admin/master_data/simpan_otoritas_matrix") ?>',
       data: {
         id_role: idRole,
-        data_scope: $('#data_scope').val(),
+        data_scope: selectedScope || '',
         permissions: JSON.stringify(permissions)
       },
       dataType: 'json',
       success: function(res) {
+        if (res.status && selectedScope) {
+          $('#data_scope').find('option[data-legacy="1"]').remove();
+          $('#legacyScopeNote').addClass('d-none').removeClass('d-block');
+        }
         Swal.fire({
           icon: res.status ? 'success' : 'warning',
           html: '<h4>' + res.msg + '</h4>'

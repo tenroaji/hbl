@@ -34,10 +34,11 @@ class Stpk extends CI_Controller {
 	}
 
     public function get_filter_kategori($id_kapal,$id_voyage){
+        $scope_sql = $this->response->scope_where_sql($this->role, 'a');
         $list_filter = $this->db->query(" SELECT c.id,c.nama_kategori FROM stpk a 
             inner join kat_kendaraan b on a.id_kategori = b.id 
             inner join kategori c on b.id_kategori=c.id
-            WHERE a.id_kapal=$id_kapal and a.id_voyage = '$id_voyage' group by c.id ");
+            WHERE a.id_kapal=$id_kapal and a.id_voyage = '$id_voyage' $scope_sql group by c.id ");
 		$html = '<option value=""></option>';
 		foreach ($list_filter->result() as $d) {
 			$html .= "<option value='$d->id'>$d->nama_kategori</option>";
@@ -46,10 +47,11 @@ class Stpk extends CI_Controller {
     }
     
      public function get_kategori2($id_kapal,$id_voyage,$id_filter){
+        $scope_sql = $this->response->scope_where_sql($this->role, 'a');
         $list_filter = $this->db->query(" SELECT b.id,b.nama FROM stpk a 
             left join kat_kendaraan b on a.id_kategori = b.id 
             left join kategori c on b.id_kategori=c.id
-            WHERE a.id_kapal=$id_kapal and a.id_voyage = '$id_voyage' and c.id='$id_filter' group by b.id ");
+            WHERE a.id_kapal=$id_kapal and a.id_voyage = '$id_voyage' and c.id='$id_filter' $scope_sql group by b.id ");
 		$html = '<option value=""></option>';
 		foreach ($list_filter->result() as $d) {
 			$html .= "<option value='$d->id'>$d->nama</option>";
@@ -68,7 +70,12 @@ class Stpk extends CI_Controller {
 			WHERE a.id = '$id'
 		");
 		if ($data->num_rows() > 0){
-			$kirim["data"] = $data->result_array()[0];
+			$row_data = $data->result_array()[0];
+			if (!$this->response->is_stpk_allowed_for_role($this->role, $row_data['dari'])){
+				echo '<div class="alert alert-danger mb-0">Anda tidak memiliki akses untuk data ini.</div>';
+				return;
+			}
+			$kirim["data"] = $row_data;
 			$kirim["kapal"] = $this->db->get("kapal");
 			$kirim["voyage"] = $this->db->get_where("voyage",["id_kapal"=>$data->row('id_kapal')]);
 			$kirim["kat_kendaraan"] = $this->db->get_where("kat_kendaraan",["id_kategori"=>$data->row('id_filter')]);
@@ -176,6 +183,10 @@ class Stpk extends CI_Controller {
 		$existing_stpk = $this->db->where("nomor", $nomor_stpk)->get("stpk")->row();
 		if ($existing_stpk && !$this->response->is_stpk_allowed_for_role($this->role, $existing_stpk->dari)){
 			$this->response->send(false, "Anda tidak memiliki akses untuk data ini");
+			return;
+		}
+		if (isset($data["dari"]) && !$this->response->is_stpk_allowed_for_role($this->role, $data["dari"])){
+			$this->response->send(false, "Anda tidak memiliki akses untuk asal pengiriman tersebut");
 			return;
 		}
 		$before = $this->Stpk_history_model->get_rows_by_nomor($nomor_stpk);

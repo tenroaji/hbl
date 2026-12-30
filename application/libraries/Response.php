@@ -5,7 +5,7 @@ class Response {
 	protected $ci;
 	private $scope_col_exists = null;
 	private $role_scope_cache = [];
-	private $jakarta_ids_cache = null;
+	private $wilayah_ids_cache = [];
 
 	public function __construct()
 	{
@@ -105,6 +105,29 @@ class Response {
 		}
 	}
 
+	function get_valid_data_scopes(){
+		return ['all', 'muatan', 'bongkaran_makassar', 'bongkaran_balikpapan'];
+	}
+
+	function is_bongkaran_scope($scope){
+		return in_array($scope, ['bongkaran', 'bongkaran_makassar', 'bongkaran_balikpapan'], true);
+	}
+
+	function get_scope_label($scope){
+		switch ($scope) {
+			case 'muatan':
+				return 'Muatan / Jakarta';
+			case 'bongkaran_makassar':
+				return 'Bongkaran Makassar';
+			case 'bongkaran_balikpapan':
+				return 'Bongkaran Balikpapan';
+			case 'bongkaran':
+				return 'Bongkaran (Makassar / Balikpapan)';
+			default:
+				return 'Semua Data';
+		}
+	}
+
 	function get_role_scope($id_role){
 		$id_role = (int)$id_role;
 		if (isset($this->role_scope_cache[$id_role])){
@@ -121,15 +144,17 @@ class Response {
 		$q = $this->ci->db->query("SELECT data_scope FROM `role` WHERE id = ?", [$id_role]);
 		$row = $q ? $q->row() : null;
 		$scope = $row ? (string)$row->data_scope : 'all';
-		$valid = in_array($scope, ['all', 'muatan', 'bongkaran'], true) ? $scope : 'all';
+		$readable_scopes = array_merge($this->get_valid_data_scopes(), ['bongkaran']);
+		$valid = in_array($scope, $readable_scopes, true) ? $scope : 'all';
 		$this->role_scope_cache[$id_role] = $valid;
 		return $valid;
 	}
 
-	function get_jakarta_wilayah_ids(){
-		if ($this->jakarta_ids_cache === null){
-			$ids = [8, 9];
-			$q = $this->ci->db->query("SELECT id FROM `wilayah` WHERE nama LIKE '%JAKARTA%'");
+	private function _get_wilayah_ids_by_keyword($keyword, $default_ids = []){
+		$key = strtoupper(trim((string)$keyword));
+		if (!isset($this->wilayah_ids_cache[$key])){
+			$ids = array_values(array_unique(array_map('intval', $default_ids)));
+			$q = $this->ci->db->query("SELECT id FROM `wilayah` WHERE UPPER(nama) LIKE ?", ['%' . $key . '%']);
 			if ($q){
 				foreach ($q->result() as $r){
 					$id = (int)$r->id;
@@ -138,43 +163,73 @@ class Response {
 					}
 				}
 			}
-			$this->jakarta_ids_cache = $ids;
+			$this->wilayah_ids_cache[$key] = $ids;
 		}
-		return $this->jakarta_ids_cache;
+		return $this->wilayah_ids_cache[$key];
+	}
+
+	function get_jakarta_wilayah_ids(){
+		return $this->_get_wilayah_ids_by_keyword('JAKARTA', [8, 9]);
+	}
+
+	function get_makassar_wilayah_ids(){
+		return $this->_get_wilayah_ids_by_keyword('MAKASSAR', [10]);
+	}
+
+	function get_balikpapan_wilayah_ids(){
+		return $this->_get_wilayah_ids_by_keyword('BALIKPAPAN', [11]);
+	}
+
+	function get_scope_wilayah_ids($id_role){
+		$scope = $this->get_role_scope($id_role);
+		switch ($scope) {
+			case 'muatan':
+				return $this->get_jakarta_wilayah_ids();
+			case 'bongkaran_makassar':
+				return $this->get_makassar_wilayah_ids();
+			case 'bongkaran_balikpapan':
+				return $this->get_balikpapan_wilayah_ids();
+			case 'bongkaran':
+				// Legacy fallback sebelum role dipindah ke bongkaran_makassar atau bongkaran_balikpapan
+				return array_values(array_unique(array_merge(
+					$this->get_makassar_wilayah_ids(),
+					$this->get_balikpapan_wilayah_ids()
+				)));
+			default:
+				return null;
+		}
 	}
 
 	function scope_where_sql($id_role, $alias = 'a'){
-		$scope = $this->get_role_scope($id_role);
-		if ($scope === 'all'){
+		$ids = $this->get_scope_wilayah_ids($id_role);
+		if ($ids === null){
 			return '';
 		}
-		$ids = implode(',', array_map('intval', $this->get_jakarta_wilayah_ids()));
-		if ($scope === 'muatan'){
-			return " AND {$alias}.dari IN ($ids)";
+		if (empty($ids)){
+			return ' AND 1=0';
 		}
-		return " AND {$alias}.dari NOT IN ($ids)";
+		$ids_sql = implode(',', array_map('intval', $ids));
+		return " AND {$alias}.dari IN ($ids_sql)";
 	}
 
 	function apply_scope_qb($id_role, $alias = 'a'){
-		$scope = $this->get_role_scope($id_role);
-		if ($scope === 'all'){
+		$ids = $this->get_scope_wilayah_ids($id_role);
+		if ($ids === null){
 			return;
 		}
-		$ids = $this->get_jakarta_wilayah_ids();
-		if ($scope === 'muatan'){
-			$this->ci->db->where_in("{$alias}.dari", $ids);
-		} else {
-			$this->ci->db->where_not_in("{$alias}.dari", $ids);
+		if (empty($ids)){
+			$this->ci->db->where('1=0', null, false);
+			return;
 		}
+		$this->ci->db->where_in("{$alias}.dari", $ids);
 	}
 
 	function is_stpk_allowed_for_role($id_role, $dari){
-		$scope = $this->get_role_scope($id_role);
-		if ($scope === 'all'){
+		$ids = $this->get_scope_wilayah_ids($id_role);
+		if ($ids === null){
 			return true;
 		}
-		$is_jakarta = in_array((int)$dari, $this->get_jakarta_wilayah_ids(), true);
-		return ($scope === 'muatan') ? $is_jakarta : !$is_jakarta;
+		return in_array((int)$dari, $ids, true);
 	}
 	
 

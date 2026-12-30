@@ -286,7 +286,8 @@ class Master_data extends CI_Controller {
 		}
 
 		$this->db->trans_start();
-		if ($this->db->field_exists('data_scope', 'role') && in_array($data_scope, ['all', 'muatan', 'bongkaran'], true)){
+		$valid_scopes = $this->response->get_valid_data_scopes();
+		if ($this->db->field_exists('data_scope', 'role') && in_array($data_scope, $valid_scopes, true)){
 			$this->db->where("id", $id_role)->update("role", ["data_scope" => $data_scope]);
 		}
 		foreach ($permissions as $item){
@@ -335,7 +336,7 @@ class Master_data extends CI_Controller {
 		}
 
 		$data_scope = trim((string)$this->input->post("data_scope"));
-		if (!in_array($data_scope, ['all', 'muatan', 'bongkaran'], true)){
+		if (!in_array($data_scope, $this->response->get_valid_data_scopes(), true)){
 			$data_scope = 'all';
 		}
 

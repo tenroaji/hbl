@@ -122,7 +122,7 @@
                       <div class="col-lg-12">
                         <h5 id='v'>Info Voyage <?= $voyage?> (Terbaru) </h5>
                       </div>
-                      <?php if (!isset($data_scope) || $data_scope !== 'bongkaran') { ?>
+                      <?php if (empty($is_bongkaran)) { ?>
                       <div class="col-lg-12">
                         <center><h5>MUATAN KE TUJUAN </h5></center>
                       </div>
@@ -167,13 +167,13 @@
                     
                     <?php if (!isset($data_scope) || $data_scope !== 'muatan') { ?>
                      <div class="col-lg-12">
-                        <center><h5><?= (isset($data_scope) && $data_scope === 'bongkaran') ? 'MUATAN BALIK / BONGKARAN' : 'MUATAN BALIK' ?></h5></center>
+                        <center><h5><?= isset($bongkaran_title) ? $bongkaran_title : 'MUATAN BALIK' ?></h5></center>
                       </div>
                     <div class="col-lg-4 col-sm-6">
                         <div class="small-box bg-danger">
                           <div class="inner">
                             <h3 id='v4'><?= $voyageMotor->row('jumlah_penumpukan') ?> <small style="font-size: 15px">Unit</small></h3>
-                            <p>Total Penumpukan Balik</p>
+                            <p><?= !empty($is_bongkaran) ? 'Total Penumpukan' : 'Total Penumpukan Balik' ?></p>
                           </div>
                           <div class="icon">
                             <i class="fa fa-shipping-fast"></i>
@@ -184,7 +184,7 @@
                         <div class="small-box bg-warning">
                           <div class="inner">
                             <h3 id='v5'><?= $voyageMotor->row('jumlah_manifest') ?> <small style="font-size: 15px">Unit</small></h3>
-                            <p>Total Manifest Balik</p>
+                            <p><?= !empty($is_bongkaran) ? 'Total Manifest' : 'Total Manifest Balik' ?></p>
                           </div>
                           <div class="icon">
                             <i class="fa fa-ship"></i>
@@ -198,7 +198,7 @@
                         <div class="small-box bg-success">
                           <div class="inner">
                             <h3 id='v6'><?= number_format($voyageMotor->row('harga_realisasi'),0,',','.') ?></h3>
-                            <p> Total Pemasukan Balik</p>
+                            <p><?= !empty($is_bongkaran) ? 'Total Pemasukan' : 'Total Pemasukan Balik' ?></p>
                           </div>
                           <div class="icon">
                             <i class="fa">Rp</i>

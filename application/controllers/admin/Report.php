@@ -113,7 +113,7 @@ class Report extends CI_Controller {
 		$data["voyage"] = $this->db->get("voyage");   
 		$data["id_role"] = $this->role;
 		$data["data_scope"] = $this->response->get_role_scope($this->role);
-		$data["jakarta_ids"] = $this->response->get_jakarta_wilayah_ids();
+		$data["allowed_dari_ids"] = $this->response->get_scope_wilayah_ids($this->role);
 		$this->load->view('admin/report/data_manifest', $data, FALSE);
 	}
 	
@@ -527,8 +527,11 @@ class Report extends CI_Controller {
         $scope_sql  = $this->response->scope_where_sql($this->role, 'a');
         if ($scope_sql !== ''){
             $where_dari .= $scope_sql;
+            $scope_label = $this->response->get_scope_label($data_scope);
             if ($nm_dari === "ALL"){
-                $nm_dari = ($data_scope === 'bongkaran') ? "ALL (Bongkaran / Luar Jakarta)" : "ALL (Muatan / Jakarta)";
+                $nm_dari = "ALL (" . $scope_label . ")";
+            } else if (!$this->response->is_stpk_allowed_for_role($this->role, $id_dari)){
+                $nm_dari = $scope_label . " (Asal di luar akses)";
             }
         }
         

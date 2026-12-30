@@ -115,9 +115,7 @@
                           <select class="form-control select2"  name="id_dari"  id="id_dari">
                             <option value="0">Semua Asal</option>
                             <?php foreach($this->db->query("SELECT a.dari as id,b.nama  FROM stpk a inner join wilayah b on a.dari=b.id GROUP BY a.dari")->result() as $k){
-                              $is_jkt = in_array((int)$k->id, isset($jakarta_ids) ? $jakarta_ids : [8, 9], true);
-                              if (isset($data_scope) && $data_scope === 'bongkaran' && $is_jkt) continue;
-                              if (isset($data_scope) && $data_scope === 'muatan' && !$is_jkt) continue;
+                              if (isset($allowed_dari_ids) && is_array($allowed_dari_ids) && !in_array((int)$k->id, $allowed_dari_ids, true)) continue;
                             ?>
                             <option value="<?= $k->id ?>"><?= $k->nama ?></option>
                           <?php } ?>
