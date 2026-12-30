@@ -118,11 +118,11 @@ class Master_data extends CI_Controller {
 		
 		$updated 		= $this->input->post("updated");
 	  	$deleted 		= $this->input->post("deleted");
-	  	$query 			= $this->db->select("a.not_del,a.id, c.name as jenis,b.nama,a.email,b.telp,b.telp_wa,a.status")->from('users a')
+	  	$query 			= $this->db->select("a.not_del,a.id, c.name as jenis,b.nama,a.username,a.email,b.telp,b.telp_wa,a.status")->from('users a')
 							->join("pengguna b","a.id=b.id_user","left")
 							->join("role c","a.id_role=c.id");
-      	$column_order 	= array(null, "c.name", "b.nama", "a.email",null,null,null);
-      	$column_search 	= array('c.name',"b.nama"); //set column field database for datatable searchable 
+      	$column_order 	= array(null, "c.name", "b.nama", "a.username", "a.email",null,null,null);
+      	$column_search 	= array('c.name',"b.nama","a.username"); //set column field database for datatable searchable 
       	$order 			= array('a.id' => 'desc'); // default order
 
       	$list 			= $this->DataTable->get_datatables($query, $column_order, $column_search, $order);
@@ -134,6 +134,7 @@ class Master_data extends CI_Controller {
             $row[] = $no;
             $row[] = $rowi->jenis;
             $row[] = $rowi->nama;
+            $row[] = htmlspecialchars((string)$rowi->username, ENT_QUOTES, 'UTF-8');
             $row[] = $rowi->email;
             $row[] = ($rowi->telp == $rowi->telp_wa ? $rowi->telp : $rowi->telp."/".$rowi->telp_wa );
             $status = '';

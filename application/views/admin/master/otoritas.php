@@ -46,6 +46,7 @@
       											<th>No</th>
       											<th>Jenis</th>
       											<th>Nama Lengkap</th>
+      											<th>Username</th>
       											<th>Email</th>
       											<th>Nomor Hp/Wa</th>
       											<th>Status</th>
@@ -85,7 +86,7 @@
   //Set column definition initialisation properties.
   "columnDefs": [
   { 
-      "targets": [ 0,4,5,6 ], //first column / numbering column
+      "targets": [ 0,5,6,7 ], //first column / numbering column
       "orderable": false, //set not orderable
   },
   ],
